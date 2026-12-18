@@ -1,0 +1,93 @@
+// 운영 배포(plan.jacobtalktoyou.com) 실화면 검증 — 고들빼기·고수 검색·역산·직접 계산·타임라인
+import { chromium } from '/workspace/.tools/verify/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const URL = process.argv[2] || 'https://plan.jacobtalktoyou.com/';
+const OUT = '/workspace/downloads/crop-planner-live-2026-12-19';
+fs.mkdirSync(OUT, { recursive: true });
+const tag = (new globalThis.URL(URL)).host.startsWith('plan') ? 'plan' : 'pagesdev';
+
+const results = [];
+const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'} | ${name}${detail ? ' :: ' + detail : ''}`); };
+
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const ctx = await browser.newContext({ viewport: { width: 360, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR' });
+const p = await ctx.newPage();
+const errs = [];
+p.on('pageerror', e => errs.push('pageerror: ' + e.message));
+p.on('console', msg => { if (msg.type() === 'error') errs.push('console: ' + msg.text()); });
+
+await p.goto(URL + '?v=' + Date.now(), { waitUntil: 'networkidle' });
+
+check('운영 주소 응답', (await p.title()).includes('하우스 작부달력'), await p.title());
+const nChips = await p.locator('#cropChips button').count();
+check('작물 칩 99종', nChips === 99, String(nChips));
+check('전체 종수 안내', (await p.locator('#chipCount').innerText()).includes('99종'), await p.locator('#chipCount').innerText());
+check('분류 칩 8개', await p.locator('#grpChips button').count() === 8);
+check('고들빼기 칩 존재', await p.locator('#cropChips button[data-crop="godeulppagi"]').count() === 1);
+check('고수 칩 존재', await p.locator('#cropChips button[data-crop="cilantro"]').count() === 1);
+await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-top.png`) });
+await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-full.png`), fullPage: true });
+
+// 고들빼기
+await p.locator('#cropSearch').fill('고들빼기');
+check('검색 고들빼기 1건', await p.locator('#cropChips button').count() === 1);
+await p.locator('#cropChips button').first().click();
+const gName = await p.locator('.res-card .res-name').innerText();
+const gDl = await p.locator('.deadline-box .big').innerText();
+const gSteps = await p.locator('.steps .step b').allInnerTexts();
+check('고들빼기 역산 카드', gName === '고들빼기' && /\d+월 \d+일/.test(gDl) && gSteps.length === 4, `${gName} / 마감 ${gDl} / ${gSteps.join(' → ')}`);
+const gForm = await p.locator('.res-card .badge.form').innerText();
+check('고들빼기 작형 표시', gForm.length > 0, gForm);
+await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-godeulppagi.png`), fullPage: true });
+
+// 고수
+await p.locator('#cropSearch').fill('고수');
+check('검색 고수 1건', await p.locator('#cropChips button').count() === 1);
+await p.locator('#cropChips button').first().click();
+const cName = await p.locator('.res-card .res-name').innerText();
+const cDl = await p.locator('.deadline-box .big').innerText();
+check('고수 역산 카드', cName === '고수' && /\d+월 \d+일/.test(cDl), `${cName} / 마감 ${cDl}`);
+check('고수 출처(농업기술길잡이) 표기', (await p.locator('.res-card').innerText()).includes('농업기술길잡이'));
+await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-cilantro.png`), fullPage: true });
+
+// 초성 검색
+await p.locator('#cropSearch').fill('ㄱㄷㅃㄱ');
+check('초성 검색 ㄱㄷㅃㄱ', await p.locator('#cropChips button').count() === 1 && (await p.locator('#cropChips button').first().innerText()).trim() === '고들빼기');
+await p.locator('#cropSearch').fill('');
+
+// 직접 계산 → 타임라인
+await p.locator('#customFold summary').click();
+await p.locator('#ccName').fill('세발나물');
+await p.locator('#ccGrow').fill('40');
+await p.locator('#ccHarv').fill('25');
+await p.locator('#ccDl').fill('2027-03-20');
+await p.locator('#btnCustomCalc').click();
+check('직접 계산 결과', (await p.locator('#customResult').innerText()).includes('수확·판매 종료'));
+await p.locator('#btnCustomTl').click();
+check('직접 계산 작물이 타임라인에 담김', (await p.locator('#tlList').innerText()).includes('세발나물'));
+await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-timeline.png`), fullPage: true });
+
+// 차트(주키니)
+await p.locator('#tabs button[data-tab="crop"]').click();
+await p.locator('#cropChips button[data-crop="zucchini"]').click();
+check('차트 SVG', await p.locator('#chartCard svg.chart').count() === 1);
+await p.locator('#chartCard').screenshot({ path: path.join(OUT, `${tag}-mobile-360-chart.png`) });
+
+check('JS 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+
+// 데스크톱
+const dctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ko-KR' });
+const d = await dctx.newPage();
+await d.goto(URL + '?v=' + Date.now(), { waitUntil: 'networkidle' });
+await d.locator('#cropSearch').fill('고들빼기');
+await d.locator('#cropChips button').first().click();
+await d.screenshot({ path: path.join(OUT, `${tag}-desktop-1280-godeulppagi.png`), fullPage: true });
+const overD = await d.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+check('데스크톱 가로 넘침 없음', overD <= 1, 'overflow ' + overD);
+
+fs.writeFileSync(path.join(OUT, `_verify-${tag}.json`), JSON.stringify({ url: URL, at: new Date().toISOString(), results, errs }, null, 1));
+console.log('---');
+console.log('passed', results.filter(r => r.ok).length, '/', results.length, 'errs', errs.length);
+await browser.close();
