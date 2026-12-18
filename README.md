@@ -52,4 +52,5 @@ node tools/verify_shots.mjs         # 로컬 서버 + 헤드리스 브라우저 
 - KREI OASIS 값은 가락도매시장 5일 이동평균이며 ‘평년’은 2021~2025년 3개년 평균이다(양파·딸기 등은 년산 기준 연도). 주키니는 정산 자료 표본 3일/월(매월 5·15·25일) 평균으로 월 전체 합계가 아니다.
 - 권역·가온 보정계수와 생육일수 추정(기간 문자열의 중앙값)은 단순화한 모델이다. 실제 결정은 품종·지역 여건과 함께 판단해야 한다.
 - 얼갈이배추는 농사로 표준영농작업력에 별도 항목이 없어 배추 자료를 대신 사용했다. 파프리카는 OASIS에 가격 장기동향이 없어 반입량만 표시한다.
-- Cloudflare Pages 배포와 가비아 DNS(`plan` CNAME → `crop-planner-webapp.pages.dev.`) 연결은 이름 확정 후 별도 진행.
+- 배포(2026-12-19): Cloudflare Pages 프로젝트 `crop-planner-webapp`(프로덕션 브랜치 `main`), 기본 주소 https://crop-planner-webapp.pages.dev · 대표 주소 https://plan.jacobtalktoyou.com. 가비아 DNS에 `plan` CNAME → `crop-planner-webapp.pages.dev.`(TTL 600) 1건을 추가했고 다른 레코드는 그대로 두었다.
+- 다시 배포할 때: `sh tools/build_dist.sh` → `CLOUDFLARE_ACCOUNT_ID=fc93ddf7298f3ed227691850ba27e1a4 CLOUDFLARE_API_TOKEN=$(cat /workspace/.tools/cf_token) wrangler pages deploy dist --project-name=crop-planner-webapp --branch=main`. GitHub 저장소(https://github.com/godts/crop-planner-webapp)는 직접 업로드 방식이라 푸시해도 자동 배포되지 않는다.
