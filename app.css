@@ -83,7 +83,12 @@ header.top{
 .grp-chips{display:flex;gap:6px;margin-top:9px;overflow-x:auto;padding-bottom:1px}
 .grp-chips button{flex:0 0 auto;height:28px;padding:0 11px;border-radius:99px;border:1px solid var(--line);background:var(--card2);font-size:12px;font-weight:700;color:var(--ink2)}
 .grp-chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.crop-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:114px;overflow-y:auto}
+.grp-chips button .gc{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:800;opacity:.65}
+.chips-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.chips-head .thin{font-size:11.5px;color:var(--ink3);font-weight:700}
+.linkish{font-size:11.5px;font-weight:800;color:var(--accent);padding:2px 0}
+.crop-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:132px;overflow-y:auto}
+.crop-chips.open{max-height:none}
 .crop-chips button{height:32px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:700}
 .crop-chips button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .crop-chips button.muted{opacity:.45}
@@ -148,6 +153,10 @@ table.off tr.cur td{background:var(--accent-soft)}
 .kv dt{color:var(--ink3);font-weight:700}
 .kv dd{margin:0;color:var(--ink)}
 .cust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.cust.cust4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cust-name{font-size:16px;font-weight:800;margin:0;letter-spacing:-0.02em}
+.cust-res{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.cust-res .steps{margin-top:8px}
 .cust label{display:block;font-size:11px;font-weight:800;color:var(--ink3);margin-bottom:3px}
 .cust input{width:100%;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);padding:0 8px;font-size:13.5px;font-weight:700}
 .cust-note{font-size:11px;color:var(--ink3);margin-top:7px}
@@ -225,6 +234,7 @@ footer.foot b{font-weight:700;color:var(--ink2)}
   .res-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:10px;align-items:start}
   .res-grid .card + .card{margin-top:0}
   .crop-chips{max-height:none}
+  .cust.cust4{grid-template-columns:repeat(4,minmax(0,1fr))}
   .steps{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (max-width:380px){

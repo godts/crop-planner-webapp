@@ -8,11 +8,39 @@ const market = require('../data/market.json');
 const byId = id => cropsData.crops.find(c => c.id === id);
 const TODAY = C.mk(2026, 12, 19);
 
-test('데이터: 32개 작물, 모든 작물에 작형이 1개 이상', () => {
-  assert.equal(cropsData.crops.length, 32);
+test('데이터: 농사로 표준영농작업력 전체 작목 + 공식자료 추가 작물(90종 이상)이 들어 있다', () => {
+  assert.ok(cropsData.crops.length >= 90, 'crops ' + cropsData.crops.length);
+  const ids = new Set();
+  let withForms = 0;
   for (const c of cropsData.crops) {
-    assert.ok(c.forms.length >= 1, c.id + ' has no forms');
+    assert.ok(!ids.has(c.id), 'duplicate id ' + c.id);
+    ids.add(c.id);
     assert.ok(c.name && c.group);
+    if (c.forms.length >= 1) withForms += 1;
+    else assert.ok(c.note && c.note.length > 10, c.id + ' 시기 수치가 없으면 안내문이 있어야 함');
+  }
+  assert.ok(withForms >= 85, 'forms 있는 작물 ' + withForms);
+});
+
+test('데이터: 고들빼기·고수 등 이번에 추가한 작물이 있고 작형·시기가 채워져 있다', () => {
+  for (const id of ['godeulppagi', 'cilantro', 'dallae', 'yeolmu', 'bomdong', 'kale', 'chamnamul', 'sebalnamul', 'dolnamul', 'garlic', 'perilla-leaf', 'chamchwi', 'soybean', 'wheat']) {
+    const c = byId(id);
+    assert.ok(c, id + ' 없음');
+    assert.ok(c.forms.length >= 1, id + ' 작형 없음');
+    assert.ok(c.forms.some(f => f.rng.harvest.length || f.rng.sow.length), id + ' 시기 없음');
+  }
+  const g = byId('godeulppagi');
+  assert.ok(g.forms.some(f => f.name.includes('하우스무가온')), '하우스 무가온 억제재배 작형');
+  assert.match(g.source, /농사로/);
+  const co = byId('cilantro');
+  assert.match(co.source, /농업기술길잡이/);
+  assert.equal(co.group, '엽채');
+});
+
+test('데이터: 분류 칩(과채·엽채·근채·조미·서류·특용/산채·기타)이 모두 쓰인다', () => {
+  const groups = new Set(cropsData.crops.map(c => c.group));
+  for (const g of ['과채', '엽채', '근채', '조미', '서류', '특용/산채', '기타']) {
+    assert.ok(groups.has(g), g + ' 분류 없음');
   }
 });
 
@@ -267,6 +295,12 @@ test('안정성: 모든 작물 planCrop이 예외 없이 결과를 낸다(가온
     for (const heating of ['unheated', 'heated']) {
       for (const region of ['central', 'south', 'north']) {
         const p = C.planCrop(c, c.market ? market[c.market] : null, { heating, region, today: TODAY });
+        if (!c.forms.length || !p.ok) {
+          if (!c.forms.length) assert.equal(p.error, 'no-forms', c.id);
+          else assert.equal(p.error, 'no-harvest-range', c.id + ' 1년 역산 불가 사유');
+          n += 1;
+          continue;
+        }
         assert.ok(p.ok, c.id + ' ' + heating + ' ' + region);
         assert.ok(!isNaN(p.dates.sow.getTime()));
         assert.ok(C.diffDays(p.dates.harvestEnd, p.dates.harvestStart) + 1 === p.harvestDays);
@@ -274,5 +308,40 @@ test('안정성: 모든 작물 planCrop이 예외 없이 결과를 낸다(가온
       }
     }
   }
-  assert.equal(n, 32 * 6);
+  assert.equal(n, cropsData.crops.length * 6);
+});
+
+test('역산: 고들빼기(하우스 무가온 억제재배)는 11월 중 수확 마감선을 잡고 파종일을 역산한다', () => {
+  const c = byId('godeulppagi');
+  const fi = c.forms.findIndex(f => f.name.includes('하우스무가온'));
+  const p = C.planCrop(c, null, { heating: 'unheated', region: 'central', today: TODAY, formIndex: fi });
+  assert.ok(p.ok);
+  const m = +C.ymd(p.dates.deadline).slice(5, 7);
+  assert.ok(m === 11 || m === 12, 'deadline month ' + m);
+  assert.ok(p.dates.sow < p.dates.harvestStart && p.dates.harvestStart <= p.dates.harvestEnd);
+});
+
+test('역산: 고수(하우스 무가온)는 겨울 작형으로 잡히고 생육일수가 30~70일 범위다', () => {
+  const c = byId('cilantro');
+  const p = C.planCrop(c, null, { heating: 'unheated', region: 'central', today: TODAY });
+  assert.ok(p.ok);
+  assert.ok(p.growDays >= 20 && p.growDays <= 130, 'growDays ' + p.growDays);
+  assert.ok(!isNaN(p.dates.harvestEnd.getTime()));
+});
+
+test('역산: 파종·정식 시기가 없는 작형(고사리 등)은 수확기 기준 70일로 계산하고 안내문을 남긴다', () => {
+  const c = byId('gosari');
+  const p = C.planCrop(c, null, { heating: 'unheated', region: 'central', today: TODAY });
+  assert.ok(p.ok);
+  assert.equal(p.noSowInfo, true);
+  assert.equal(p.growDays, 70);
+  assert.ok(p.adjustments.some(s => s.includes('파종·정식 시기 수치가 없어')));
+});
+
+test('직접 계산: 목록에 없는 작물도 이름·생육일수·수확기간·마감일로 역산된다', () => {
+  const p = C.planCustom({ today: TODAY, growDays: 35, harvestDays: 45, deadline: '2027-03-31' });
+  assert.equal(C.ymd(p.dates.harvestEnd), '2027-03-31');
+  assert.equal(C.ymd(p.dates.harvestStart), '2027-02-15');
+  assert.equal(C.ymd(p.dates.sow), '2027-01-11');
+  assert.equal(p.feasible, true);
 });

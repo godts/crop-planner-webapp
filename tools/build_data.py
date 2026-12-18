@@ -1,89 +1,69 @@
 #!/usr/bin/env python3
-"""농사로 표준영농작업력 + KREI OASIS + 정산가격(주키니) 데이터를 앱용 JSON으로 합친다."""
+"""농사로 표준영농작업력(전체 작목) + 손검수 보정(manual_forms.json) + KREI OASIS + 정산가격(주키니)을
+앱용 JSON(data/crops.json, data/market.json)으로 합친다."""
 import json, re, os
 
-ROOT = '/workspace/projects/crop-planner-webapp'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NS = json.load(open(os.path.join(ROOT, 'raw/nongsaro-schedules.json'), encoding='utf-8'))
 OASIS = json.load(open(os.path.join(ROOT, 'data/market-oasis.json'), encoding='utf-8'))
+MANUAL = json.load(open(os.path.join(ROOT, 'tools/manual_forms.json'), encoding='utf-8'))
+BY_DOC = MANUAL.get('by_doc', {})
+EXTRA = MANUAL.get('extra_crops', [])
+
 
 def clean_period(s):
     s = (s or '').strip()
     s = s.replace('히순', '하순').replace('중 월순', '중순')
+    s = s.replace('상·중순', '상중순').replace('중·하순', '중하순').replace('상·하순', '상하순')
     s = re.sub(r'(\d+)\s*[~∼]\s*(\d+)\s*월', r'\1월~\2월', s)
     s = re.sub(r'(\d)월상', r'\1월 상순', s)
-    s = s.replace(' ∼ ', '~').replace('~ ', '~').replace(' ~', '~')
+    s = s.replace(' ∼ ', '~').replace('~ ', '~').replace(' ~', '~').replace('∼', '~').replace('～', '~')
+    s = re.sub(r'\s+', ' ', s).strip()
     return s
 
-TOKEN = re.compile(r'(이듬해)?\s*(\d{1,2})\s*월\s*(상순|중순|하순|상하순|중하순|상|중|하)?')
+
+TOKEN = re.compile(r'(이듬해|다음\s*해)?\s*(\d{1,2})\s*월\s*(상중순|중하순|상하순|상순|중순|하순|상|중|하)?')
+
+
 def parse_range(raw):
-    """'12월 상순~1월 중순' → [{sm,sp,em,ep}] (여러 구간이면 리스트)"""
+    """'12월 상순~1월 중순' → [{sm,sp,em,ep,raw,wrap}] (여러 구간이면 리스트)"""
     s = clean_period(raw)
-    s = re.sub(r'\([^)]*\)', '', s)  # 괄호 주석(예: 터널 재배 시기) 제거
+    s = re.sub(r'\([^)]*\)', '', s)
     if not s or s in ('-',):
         return []
-    parts = s.split(',')
     out = []
-    for part in parts:
+    for part in s.split(','):
         part = part.strip()
         if not part:
             continue
         toks = TOKEN.findall(part)
         if not toks:
             continue
+
         def norm_p(p):
-            return {'상순': '상', '중순': '중', '하순': '하', '상하순': '상하', '중하순': '중하', '': ''}.get(p, p)
-        m1, sp = int(toks[0][1]), norm_p(toks[0][2])
-        if len(toks) == 1:
-            m2, ep = m1, sp
-        else:
-            m2, ep = int(toks[-1][1]), norm_p(toks[-1][2])
+            return {'상순': '상', '중순': '중', '하순': '하', '상중순': '상중', '중하순': '중하', '상하순': '상하', '': ''}.get(p, p)
+
+        m1, p1 = int(toks[0][1]), norm_p(toks[0][2])
+        m2, p2 = (m1, p1) if len(toks) == 1 else (int(toks[-1][1]), norm_p(toks[-1][2]))
+
         def expand(p, is_end):
-            if p == '상하': return '상' if not is_end else '하'
-            if p == '중하': return '중' if not is_end else '하'
+            if p == '상하':
+                return '상' if not is_end else '하'
+            if p == '중하':
+                return '중' if not is_end else '하'
+            if p == '상중':
+                return '상' if not is_end else '중'
             return p
-        out.append({'sm': m1, 'sp': expand(sp, False), 'em': m2, 'ep': expand(ep, True), 'raw': part,
-                    'wrap': (m2 < m1) or ('이듬해' in part)})
+
+        out.append({'sm': m1, 'sp': expand(p1, False), 'em': m2, 'ep': expand(p2, True), 'raw': part,
+                    'wrap': (m2 < m1) or ('이듬해' in part) or ('다음' in part and '해' in part)})
     return out
 
-# 작물 정의: id, 이름, 농사로 문서키 목록, 분류, 시장 데이터 키, 내한성(무가온 겨울 재배 가능), 비고
-CROPS = [
- ('zucchini', '주키니호박', ['30651'], '과채', 'zucchini', False, '농사로 표준영농작업력은 애호박·주키니를 함께「호박」으로 다룹니다.'),
- ('squash', '애호박', ['30651'], '과채', 'squash', False, '농사로 표준영농작업력「호박」기준.'),
- ('strawberry', '딸기', ['30610', '30609'], '과채', 'strawberry', False, '촉성재배·사계성(봄 아주심기) 자료를 합쳤습니다.'),
- ('cucumber', '오이', ['30636'], '과채', 'cucumber', False, '시장 통계는 백다다기오이 기준입니다.'),
- ('tomato', '토마토·방울토마토', ['30646'], '과채', 'tomato', False, '농사로 자료는 토마토·방울토마토 공통입니다.'),
- ('watermelon', '수박', ['30627'], '과채', 'watermelon', False, ''),
- ('chamoe', '참외', ['30640'], '과채', 'chamoe', False, ''),
- ('pepper', '풋고추', ['30601', '30599'], '과채', 'pepper', False, '촉성·반촉성재배 자료를 합쳤습니다.'),
- ('paprika', '파프리카', ['30649'], '과채', 'paprika', False, '시장 통계는 반입량만 제공됩니다.'),
- ('eggplant', '가지', ['30770'], '과채', None, False, ''),
- ('napa', '배추', ['30618'], '엽채', 'napa', True, ''),
- ('iced', '얼갈이배추', ['30618'], '엽채', 'napa', True, '농사로 표준영농작업력에 얼갈이배추가 따로 없어 배추 자료를 기준으로 삼았습니다(시장 통계도 배추 참고).'),
- ('radish', '무', ['30614'], '근채', 'radish', True, ''),
- ('cabbage', '양배추', ['30634'], '엽채', 'cabbage', True, ''),
- ('carrot', '당근', ['30605'], '근채', 'carrot', True, ''),
- ('onion', '양파', ['30633'], '조미', 'onion', True, ''),
- ('daepa', '대파', ['30647'], '조미', 'daepa', True, ''),
- ('spinach', '시금치', ['30628'], '엽채', None, True, ''),
- ('naengi', '냉이', ['30604'], '엽채', None, True, ''),
- ('lettuce', '상추', ['30624'], '엽채', None, True, ''),
- ('romaine', '결구상추', ['30596'], '엽채', None, True, ''),
- ('bokchoy', '청경채', ['30643'], '엽채', None, True, ''),
- ('ssukgat', '쑥갓', ['30630'], '엽채', None, True, ''),
- ('mallow', '아욱', ['30631'], '엽채', None, True, ''),
- ('chard', '근대', ['30603'], '엽채', None, True, ''),
- ('gat', '갓', ['30595'], '엽채', None, True, ''),
- ('broccoli', '브로콜리', ['30622'], '엽채', None, True, '평야지 재배 기준.'),
- ('potato', '감자', ['30699'], '서류', None, True, ''),
- ('scallion', '쪽파', ['30639'], '조미', None, True, '농사로 자료에 시설재배 시기 값은 없습니다.'),
- ('chive', '부추', ['30620'], '조미', None, True, ''),
- ('ginger', '생강', ['30625'], '조미', None, False, ''),
- ('minari', '미나리', ['30616'], '엽채', None, True, ''),
-]
 
 FORM_TYPE = [('초촉성', '초촉성'), ('반촉성', '반촉성'), ('촉성', '촉성'), ('억제', '억제'), ('조숙', '조숙'),
              ('여름', '여름'), ('가을', '가을'), ('봄', '봄'), ('겨울', '겨울'), ('시설', '시설'), ('하우스', '하우스'),
              ('터널', '터널'), ('노지', '노지'), ('월동', '월동'), ('고랭지', '노지'), ('고령지', '노지'), ('논', '논'), ('밭', '밭')]
+
 
 def form_type(name):
     n = re.sub(r'\s+', '', name)
@@ -92,58 +72,192 @@ def form_type(name):
             return val
     return n
 
+
+def make_form(f):
+    rng = {}
+    for k in ('sow', 'plant', 'harvest', 'peak'):
+        if isinstance(f.get('rng'), dict) and k in f['rng']:
+            rng[k] = f['rng'][k]
+        else:
+            rng[k] = parse_range(f.get(k, ''))
+    out = {
+        'name': re.sub(r'\s+', ' ', f['name']).strip(),
+        'type': form_type(f['name']),
+        'sow': clean_period(f.get('sow', '')),
+        'plant': clean_period(f.get('plant', '')),
+        'harvest': clean_period(f.get('harvest', '')),
+        'peak': clean_period(f.get('peak', '')),
+        'nursery': clean_period(f.get('nursery', '')),
+        'heat': clean_period(f.get('heat', '')),
+        'region': clean_period(f.get('region', '')),
+        'rng': rng,
+    }
+    if f.get('note'):
+        out['note'] = f['note']
+    return out
+
+
+# 작물 정의: id, 이름, 농사로 문서키 목록, 분류, 시장 데이터 키, 내한성(무가온 겨울 재배 가능), 비고
+CROPS = [
+    # ---------- 1차 수집 32종 ----------
+    ('zucchini', '주키니호박', ['30651'], '과채', 'zucchini', False, '농사로 표준영농작업력은 애호박·주키니를 함께「호박」으로 다룹니다.'),
+    ('squash', '애호박', ['30651'], '과채', 'squash', False, '농사로 표준영농작업력「호박」기준.'),
+    ('strawberry', '딸기', ['30610', '30609'], '과채', 'strawberry', False, '촉성재배·사계성(봄 아주심기) 자료를 합쳤습니다.'),
+    ('cucumber', '오이', ['30636'], '과채', 'cucumber', False, '시장 통계는 백다다기오이 기준입니다.'),
+    ('tomato', '토마토·방울토마토', ['30646'], '과채', 'tomato', False, '농사로 자료는 토마토·방울토마토 공통입니다.'),
+    ('watermelon', '수박', ['30627'], '과채', 'watermelon', False, ''),
+    ('chamoe', '참외', ['30640'], '과채', 'chamoe', False, ''),
+    ('pepper', '풋고추', ['30601', '30599'], '과채', 'pepper', False, '촉성·반촉성재배 자료를 합쳤습니다.'),
+    ('paprika', '파프리카', ['30649'], '과채', 'paprika', False, '시장 통계는 반입량만 제공됩니다.'),
+    ('eggplant', '가지', ['30770'], '과채', None, False, ''),
+    ('napa', '배추', ['30618'], '엽채', 'napa', True, ''),
+    ('iced', '얼갈이배추', ['30618'], '엽채', 'napa', True, '농사로 표준영농작업력에 얼갈이배추가 따로 없어 배추 자료를 기준으로 삼았습니다(시장 통계도 배추 참고).'),
+    ('radish', '무', ['30614'], '근채', 'radish', True, ''),
+    ('cabbage', '양배추', ['30634'], '엽채', 'cabbage', True, ''),
+    ('carrot', '당근', ['30605'], '근채', 'carrot', True, ''),
+    ('onion', '양파', ['30633'], '조미', 'onion', True, ''),
+    ('daepa', '대파', ['30647'], '조미', 'daepa', True, ''),
+    ('spinach', '시금치', ['30628'], '엽채', None, True, ''),
+    ('naengi', '냉이', ['30604'], '엽채', None, True, ''),
+    ('lettuce', '상추', ['30624'], '엽채', None, True, ''),
+    ('romaine', '결구상추', ['30596'], '엽채', None, True, ''),
+    ('bokchoy', '청경채', ['30643'], '엽채', None, True, ''),
+    ('ssukgat', '쑥갓', ['30630'], '엽채', None, True, ''),
+    ('mallow', '아욱', ['30631'], '엽채', None, True, ''),
+    ('chard', '근대', ['30603'], '엽채', None, True, ''),
+    ('gat', '갓', ['30595'], '엽채', None, True, ''),
+    ('broccoli', '브로콜리', ['30622'], '엽채', None, True, '평야지 재배 기준.'),
+    ('potato', '감자', ['30699'], '서류', None, True, ''),
+    ('scallion', '쪽파', ['30639'], '조미', None, True, '농사로 자료에 시설재배 시기 값은 없습니다.'),
+    ('chive', '부추', ['30620'], '조미', None, True, ''),
+    ('ginger', '생강', ['30625'], '조미', None, False, ''),
+    ('minari', '미나리', ['30616'], '엽채', None, True, ''),
+    # ---------- 2차 추가: 농사로 표준영농작업력 나머지 작목 ----------
+    ('godeulppagi', '고들빼기', ['30597'], '엽채', None, True, '도매시장 거래는 있으나(aT 전국 공영도매시장 실시간 경매정보 · 2026년 가락 등에서 연 450여 톤) 이 앱의 시장 통계(OASIS 가락 5개년·정산 가격)에 아직 연결되지 않아 그래프 없이 공식 성출하기로 마감선을 잡습니다.'),
+    ('gosari', '고사리', ['30598'], '특용/산채', None, True, '다년생 산채(수확기만 표기).'),
+    ('gomchwi', '곰취', ['30602'], '특용/산채', None, True, '다년생 산채(수확기만 표기).'),
+    ('dureup', '두릅', ['30606'], '특용/산채', None, True, '다년생 산채.'),
+    ('garlic', '마늘', ['30611'], '조미', None, True, ''),
+    ('garlic-leaf', '잎마늘', ['30612'], '조미', None, True, ''),
+    ('radish-highland', '고랭지무', ['30615'], '근채', None, True, '고랭지(여름) 재배 작형.'),
+    ('napa-highland', '고랭지배추', ['30619'], '엽채', None, True, '고랭지(여름) 재배 작형.'),
+    ('broccoli-highland', '브로콜리(고랭지)', ['30621'], '엽채', None, True, '고랭지 재배 작형.'),
+    ('beet', '비트', ['30623'], '근채', None, True, ''),
+    ('celery', '셀러리', ['30626'], '엽채', None, True, ''),
+    ('sinsuncho', '신선초', ['30629'], '엽채', None, True, ''),
+    ('asparagus', '아스파라거스', ['30632'], '엽채', None, True, '다년생: 농사로 표기상 파종·정식 시기가 연수(포기 이용) 기준이라 생육일수는 기본값으로 계산됩니다.'),
+    ('lotus', '연근', ['30635'], '근채', None, True, ''),
+    ('redcabbage', '적채', ['30638'], '엽채', None, True, ''),
+    ('chamchwi', '참취(취나물)', ['30641'], '특용/산채', None, True, '다년생 산채(수확기만 표기).'),
+    ('chicory-leaf', '치커리(잎)', ['258609'], '엽채', None, True, '쌈용 잎치커리.'),
+    ('chicory-chicon', '치커리(치콘)', ['30644'], '엽채', None, True, '뿌리치커리(치콘).'),
+    ('cauliflower', '컬리플라워', ['258607'], '엽채', None, True, '고랭지 재배 작형.'),
+    ('taro', '토란', ['30645'], '서류', None, False, ''),
+    ('padeudeuk', '파드득나물', ['258611'], '특용/산채', None, True, '다년생 산채(수확기만 표기). 시장에 참나물로 유통되기도 합니다.'),
+    ('parsley', '파슬리', ['258608'], '엽채', None, True, ''),
+    ('piment', '피망', ['30650'], '과채', None, False, ''),
+    ('pumpkin-old', '늙은호박', ['30652'], '과채', None, False, ''),
+    ('pumpkin-sweet', '단호박', ['30653'], '과채', None, False, ''),
+    ('melon', '멜론', ['30613'], '과채', None, False, ''),
+    ('rice-transplant', '벼(기계이앙)', ['30697'], '기타', None, False, ''),
+    ('rice-direct', '벼(직파)', ['30698'], '기타', None, False, ''),
+    ('kidneybean', '강낭콩', ['30700'], '특용/산채', None, False, ''),
+    ('sweetpotato', '고구마', ['30701'], '서류', None, False, ''),
+    ('mungbean', '녹두', ['30702'], '특용/산채', None, False, ''),
+    ('perilla-leaf', '들깨(잎)', ['30607'], '엽채', None, False, '쌈용 잎들깨. 시설 촉성·반촉성재배는 전조 처리가 필요합니다.'),
+    ('perilla-seed', '들깨(종실)', ['30703'], '특용/산채', None, False, ''),
+    ('peanut', '땅콩', ['30704'], '특용/산채', None, False, ''),
+    ('barley-malt', '맥주보리', ['30705'], '특용/산채', None, True, ''),
+    ('buckwheat', '메밀', ['30706'], '특용/산채', None, False, ''),
+    ('wheat', '밀', ['30707'], '특용/산채', None, True, ''),
+    ('sorghum', '수수', ['30708'], '특용/산채', None, False, ''),
+    ('corn', '옥수수', ['30709'], '특용/산채', None, False, ''),
+    ('pea', '완두', ['30710'], '특용/산채', None, True, ''),
+    ('rapeseed', '유채', ['30711'], '특용/산채', None, True, ''),
+    ('barley', '일반보리', ['30712'], '특용/산채', None, True, ''),
+    ('foxtailmillet', '조', ['30713'], '특용/산채', None, False, ''),
+    ('sesame', '참깨', ['30714'], '특용/산채', None, False, ''),
+    ('soybean', '콩', ['30715'], '특용/산채', None, False, '논농사「콩(논재배)」는 전략작물 가이드북(PDF)만 있어 밭 콩 자료로 갈음합니다.'),
+    ('adzuki', '팥', ['30716'], '특용/산채', None, False, ''),
+    ('edamame', '풋콩', ['30717'], '특용/산채', None, False, ''),
+    ('oyster-mushroom', '느타리버섯', ['30733'], '기타', None, False, ''),
+    ('reishi', '영지버섯', ['30734'], '기타', None, False, ''),
+    ('champignon', '양송이', ['30735'], '기타', None, False, ''),
+    ('enoki', '팽이버섯', ['30736'], '기타', None, False, ''),
+    ('goji', '구기자', ['30739'], '특용/산채', None, True, '다년생 약용작물.'),
+    ('balloonflower', '도라지', ['30740'], '특용/산채', None, True, '다년생 약용작물(수확 2~3년 차).'),
+    ('deodeok', '더덕', ['30741'], '특용/산채', None, True, '다년생 약용작물(수확 2~3년 차).'),
+    ('eucommia', '두충', ['30743'], '특용/산채', None, True, '다년생 약용나무.'),
+    ('yam', '마(산약)', ['30747'], '특용/산채', None, False, ''),
+    ('omija', '오미자', ['30749'], '특용/산채', None, True, '다년생 덩굴 약용작물.'),
+    ('gastrodia', '천마', ['30756'], '특용/산채', None, False, '다년생(자마식재 18개월 후 수확).'),
+    ('astragalus', '황기', ['30761'], '특용/산채', None, True, ''),
+]
+
+
 def build_crop(c):
     cid, name, keys, group, mkey, hardy, note = c
     forms = []
     temp = {}
+    docs = []
+    extra_notes = []
     for k in keys:
         doc = NS.get(k)
-        if not doc: continue
+        if not doc:
+            continue
+        docs.append(k)
         for kk, vv in (doc.get('temp') or {}).items():
             if vv and vv != '-' and ('적온' in kk or kk in ('학명', '분류')):
                 kk2 = kk.replace('모기르기적온', '모 기르기 적온')
                 temp.setdefault(kk2, vv)
+        man = BY_DOC.get(k)
+        if man and man.get('override'):
+            for fm in man.get('forms', []):
+                forms.append(make_form(fm))
+            if man.get('note'):
+                extra_notes.append(man['note'])
+            continue
         for f in doc.get('forms', []):
-            fname = re.sub(r'\s+', ' ', f['name']).strip()
-            rng = {k: parse_range(f.get(k, '')) for k in ('sow', 'plant', 'harvest', 'peak')}
-            if not (rng['harvest'] or rng['sow'] or rng['plant']):
-                continue
-            forms.append({
-                'name': fname,
-                'type': form_type(fname),
-                'sow': clean_period(f.get('sow', '')),
-                'plant': clean_period(f.get('plant', '')),
-                'harvest': clean_period(f.get('harvest', '')),
-                'peak': clean_period(f.get('peak', '')),
-                'nursery': clean_period(f.get('nursery', '')),
-                'heat': clean_period(f.get('heat', '')),
-                'region': clean_period(f.get('region', '')),
-                'rng': rng,
-            })
+            forms.append(make_form(f))
+    note_parts = [note] + extra_notes
+    note = ' '.join(x for x in note_parts if x)
     return {
         'id': cid, 'name': name, 'group': group, 'market': mkey, 'coldHardy': hardy,
         'note': note, 'temp': temp, 'forms': forms,
         'source': '농촌진흥청 농사로 표준영농작업력(' + ','.join(keys) + ')',
     }
 
+
+def build_extra(e):
+    return {
+        'id': e['id'], 'name': e['name'], 'group': e.get('group', '기타'), 'market': e.get('market'),
+        'coldHardy': bool(e.get('coldHardy')), 'note': e.get('note', ''), 'temp': e.get('temp') or {},
+        'forms': [make_form(f) for f in e.get('forms', [])],
+        'source': e.get('source', ''),
+    }
+
+
 def main():
-    crops = [build_crop(c) for c in CROPS]
+    crops = [build_crop(c) for c in CROPS] + [build_extra(e) for e in EXTRA]
+
     # 시장 데이터 정리 (OASIS)
-    o_by_title = {}
-    for o in OASIS:
-        o_by_title.setdefault(o['title'], o)
     def find_oasis(substr, kind):
         for o in OASIS:
             if substr in o['title'] and o['kind'] == kind and ('장기동향' in o['title']):
                 return o
         return None
+
     market = {}
+
     def oasis_entry(price_title, vol_title, label, proxy=False):
         p = find_oasis(price_title, 'price') if price_title else None
         v = find_oasis(vol_title, 'volume') if vol_title else None
+
         def ser(o):
-            if not o: return None
+            if not o:
+                return None
             return {k: {'name': s['name'], 'monthly': s['monthly'], 'periods': s['periods']} for k, s in o['series'].items()}
+
         return {
             'source': 'KREI 농업관측센터 OASIS · 가락도매시장(서울특별시농수산식품공사)',
             'label': label, 'proxy': proxy,
@@ -151,6 +265,7 @@ def main():
             'price': ser(p), 'volume': ser(v),
             'note': '평년 = 최근 5년(2021~2025) 일별 값 중 최대·최소를 뺀 3개년 평균, 5일 이동평균 기준.',
         }
+
     market['squash'] = oasis_entry('호박(애호박) 도매가격', '호박(애호박) 반입량', '애호박')
     market['cucumber'] = oasis_entry('오이(백다다기) 도매가격', '오이(백다다기) 반입량', '오이(백다다기)')
     market['tomato'] = oasis_entry('토마토 도매가격', '토마토 반입량', '토마토')
@@ -170,13 +285,13 @@ def main():
     z = json.load(open(os.path.join(ROOT, 'data/market-zucchini.json'), encoding='utf-8'))
     market['zucchini'] = z
 
-    # 2026 시리즈가 없는 품목(양파·딸기 등 년산)은 note 추가
     out_crops = {'meta': {
         'app': '하우스 작부달력',
         'url': 'https://plan.jacobtalktoyou.com',
         'crops': len(crops),
         'sources': [
-            '농촌진흥청 농사로(nongsaro.go.kr) 농작업일정(표준영농작업력)',
+            '농촌진흥청 농사로(nongsaro.go.kr) 농작업일정(표준영농작업력) 전체 채소·특용·약용·산채·식량작목',
+            '농촌진흥청 농업기술길잡이 140 엽채류·무(고수·달래·열무), 농촌진흥청 그린매거진(봄동), 한국임업진흥원 산나물류 매뉴얼(참나물), 경기도농업기술원·용인시 농업기술센터·제주특별자치도농업기술원·농사로 영농활용기술(케일·돌나물·세발나물 등)',
             'KREI 농업관측센터 OASIS · 가락도매시장(서울특별시농수산식품공사)',
             '농림축산식품부 공공데이터포털 도매시장 정산 가격 정보(전국 32개 공영도매시장)',
         ]}, 'crops': crops}
@@ -185,10 +300,9 @@ def main():
     json.dump(market_clean, open(os.path.join(ROOT, 'data/market.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     # 검증 출력
     for c in crops:
-        print(c['id'], c['name'], 'forms:', len(c['forms']), 'market:', bool(c['market'] and market_clean.get(c['market'])))
-        for f in c['forms']:
-            print('   ', f['type'], '|', f['name'], '| sow', f['rng']['sow'], '| plant', f['rng']['plant'], '| harv', f['rng']['harvest'], '| peak', f['rng']['peak'])
-    print('market keys', list(market_clean.keys()))
+        print(c['id'], c['name'], c['group'], 'forms:', len(c['forms']), 'market:', bool(c['market'] and market_clean.get(c['market'])))
+    print('crops', len(crops), 'market keys', list(market_clean.keys()))
+
 
 if __name__ == '__main__':
     main()

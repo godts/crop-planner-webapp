@@ -97,7 +97,9 @@
     }
     if (peak && diffDays(midOfRange(peak), hs) < -30) peak = { start: shiftYears(peak.start, 1), end: shiftYears(peak.end, 1) };
     const plantOnly = !sow && !!plant;
-    const base = plantOnly ? plant : (sow || plant);
+    // 파종·정식 시기 수치가 없는 작형(다년생 산채·약초 등 수확기만 표기)은 수확기 시작을 기준점으로 둔다.
+    const noSowInfo = !sow && !plant;
+    const base = plantOnly ? plant : (sow || plant || harv);
     const baseMid = midOfRange(base);
 
     let nurseryDays = 0;
@@ -107,7 +109,9 @@
     }
     // 생육일수(파종 기준일 → 첫 수확): 시작·중간·끝 짝짓기 차이의 중앙값
     let growDays;
-    if (sow) {
+    if (noSowInfo) {
+      growDays = 70; // 파종·정식 시기 자료 없음 — 기본 70일(직접 보정 안내 표시)
+    } else if (sow) {
       const cand = [
         diffDays(hs, sow.start),
         diffDays(hs, midOfRange(sow)),
@@ -132,7 +136,7 @@
     }
     harvestDays = Math.max(10, Math.min(270, harvestDays));
     return {
-      form, nurseryDays, growDays: Math.round(growDays), harvestDays,
+      form, nurseryDays, growDays: Math.round(growDays), harvestDays, noSowInfo,
       baseIsPlant: plantOnly, baseStart: base.start, baseEnd: base.end, baseMid,
       plantRange: plant, sowRange: sow, harvestRange: harv, peakRange: peak,
       anchorPeakEnd, harvestStart: hs, harvestEnd: harv.end,
@@ -192,7 +196,8 @@
   /** 마감선: 노지 출하·단가 하락이 시작되는 순(p) — 기준 시리즈의 월별 가격·물량에서 찾는다 */
   function findDeadline(form, template, series) {
     const anchorDoy = doy(template.anchorPeakEnd);
-    const anchorRes = { doy: anchorDoy, basis: 'official-peak', source: '농사로 표준영농작업력 성출하기 종료' };
+    const peakLabel = template.peakRange ? '성출하기 종료' : '수확기 종료(성출하기 미표기)';
+    const anchorRes = { doy: anchorDoy, basis: 'official-peak', source: '농사로 표준영농작업력 ' + peakLabel };
     if (!series) return anchorRes;
     const prices = series.periods.map(x => x.price);
     const valid = prices.filter(x => x != null && x > 0);
@@ -298,10 +303,11 @@
       const good = all.filter(p => p.ok && p.feasible && !p.startPassed);
       const goodNoHeat = good.filter(p => !p.needHeat);
       plan = (goodNoHeat[0] || good[0] || all.find(p => p.ok && p.feasible) || all.find(p => p.ok) || all[0]);
-      plan.alternates = all.map(p => ({ formIndex: p.formIndex, formName: p.formName, formType: p.formType,
+      plan.alternates = all.map(p => p.ok ? ({ formIndex: p.formIndex, formName: p.formName, formType: p.formType,
         sow: ymd(p.dates.sow), harvestStart: ymd(p.dates.harvestStart), harvestEnd: ymd(p.dates.harvestEnd),
         deadline: ymd(p.dates.deadline), needHeat: p.needHeat, startPassed: p.startPassed, feasible: p.feasible,
-        alignDays: p.alignDays, alignment: p.alignment }));
+        alignDays: p.alignDays, alignment: p.alignment })
+        : ({ formIndex: p.formIndex, formName: p.formName, formType: p.formType, ok: false, error: p.error }));
     }
     return plan;
   }
@@ -313,6 +319,7 @@
     if (!tmpl) return { ok: false, error: 'no-harvest-range', cropId: crop.id, cropName: crop.name, formName: form.name, formType: form.type };
     const dl = findDeadline(form, tmpl, series);
     const adj = adjustFactors(crop, tmpl, opts);
+    if (tmpl.noSowInfo) adj.notes.push('농사로 자료에 파종·정식 시기 수치가 없어(다년생 등 수확기만 표기) 생육일수 70일 기본값으로 계산합니다 — 직접 보정에서 실제 생육일수를 넣으세요.');
     let deadlineTmpl = addDays(shiftToDoy(YEAR0, dl.doy), adj.deadlineShift);
     let growDays = tmpl.growDays; let harvestDays = tmpl.harvestDays; let nurseryDays = tmpl.nurseryDays;
     const customApplied = [];
@@ -353,7 +360,7 @@
       baseDays: { growDays: tmpl.growDays, harvestDays: tmpl.harvestDays, nurseryDays: tmpl.nurseryDays },
       deadlineBasis: dl.basis, deadlineSource: dl.source, weakStart: dl.weakStart || null,
       adjustments: adj.notes, factors: { heat: adj.heatFactor, region: adj.regionFactor, deadlineShift: adj.deadlineShift },
-      needHeat: adj.needHeat, alignment, alignDays, customApplied, feasible,
+      needHeat: adj.needHeat, alignment, alignDays, customApplied, feasible, noSowInfo: !!tmpl.noSowInfo,
       official: { name: form.name, sow: form.sow, plant: form.plant, harvest: form.harvest, peak: form.peak, rng: form.rng },
       series, pressure: volumePressure(series),
       daysLeftToDeadline: diffDays(dates.deadline, todayUTC),

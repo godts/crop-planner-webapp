@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = '/workspace/projects/crop-planner-webapp';
-const OUT = '/workspace/downloads/crop-planner-2026-12-19';
+const OUT = '/workspace/downloads/crop-planner-live-2026-12-19';
 fs.mkdirSync(OUT, { recursive: true });
 const PORT = 8139;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
@@ -38,8 +38,14 @@ check('title 하우스 작부달력', (await m.title()).includes('하우스 작�
 check('헤더에 plan.jacobtalktoyou.com', (await m.locator('.brand small').innerText()) === 'plan.jacobtalktoyou.com');
 check('상단 조건 칩 2줄(하우스·권역)', await m.locator('#segHeat button').count() === 2 && await m.locator('#segRegion button').count() === 3);
 check('탭 3개', await m.locator('#tabs button').count() === 3);
-check('작물 칩 32개', await m.locator('#cropChips button').count() === 32, String(await m.locator('#cropChips button').count()));
-check('기본 선택 주키니호박 결과 카드', (await m.locator('.res-name').innerText()).includes('주키니호박'));
+{
+  const nChips = await m.locator('#cropChips button').count();
+  check('작물 칩 90종 이상', nChips >= 90, String(nChips));
+  check('분류 칩 8개(전체 포함)', await m.locator('#grpChips button').count() === 8);
+  const chipText = await m.locator('#chipCount').innerText();
+  check('전체 종수 안내', /전체 \d+종/.test(chipText), chipText);
+}
+check('기본 선택 주키니호박 결과 카드', (await m.locator('.res-card .res-name').innerText()).includes('주키니호박'));
 check('마감선 박스 표시', (await m.locator('.deadline-box .big').innerText()).match(/\d+월 \d+일/) !== null, await m.locator('.deadline-box .big').innerText());
 check('4단계 역산 스텝', await m.locator('.steps .step').count() === 4);
 check('차트 SVG(월별)', await m.locator('#chartCard svg.chart rect').count() > 5, String(await m.locator('#chartCard svg.chart rect').count()));
@@ -66,9 +72,52 @@ await m.locator('#segHeat button[data-v="unheated"]').click();
 await m.locator('#cropSearch').fill('냉이');
 check('검색 "냉이" 결과 1개', await m.locator('#cropChips button').count() === 1);
 await m.locator('#cropChips button').first().click();
-check('냉이 결과 카드', (await m.locator('.res-name').innerText()) === '냉이');
+check('냉이 결과 카드', (await m.locator('.res-card .res-name').innerText()) === '냉이');
 check('시장 통계 없는 작물 안내', (await m.locator('#chartCard').innerText()).includes('공개 도매시장 통계가 확보되지 않아'));
 await m.locator('#cropSearch').fill('');
+await m.locator('#cropChips button[data-crop="zucchini"]').click();
+
+// 고들빼기·고수 검색 + 역산
+await m.locator('#cropSearch').fill('고들빼기');
+check('검색 "고들빼기" 결과 1개', await m.locator('#cropChips button').count() === 1, String(await m.locator('#cropChips button').count()));
+await m.locator('#cropChips button').first().click();
+check('고들빼기 결과 카드', (await m.locator('.res-card .res-name').innerText()) === '고들빼기');
+check('고들빼기 마감선·4단계 역산', await m.locator('.steps .step').count() === 4 && /\d+월 \d+일/.test(await m.locator('.deadline-box .big').innerText()), await m.locator('.deadline-box .big').innerText());
+await m.screenshot({ path: path.join(OUT, 'mobile-360-godeulppagi.png'), fullPage: true });
+await m.locator('#cropSearch').fill('고수');
+check('검색 "고수" 결과 1개', await m.locator('#cropChips button').count() === 1, String(await m.locator('#cropChips button').count()));
+await m.locator('#cropChips button').first().click();
+check('고수 결과 카드', (await m.locator('.res-card .res-name').innerText()) === '고수');
+check('고수는 농업기술길잡이 출처 표시', (await m.locator('.res-card').innerText()).includes('농업기술길잡이'));
+await m.screenshot({ path: path.join(OUT, 'mobile-360-cilantro.png'), fullPage: true });
+
+// 초성 검색
+await m.locator('#cropSearch').fill('ㄱㄷㅃㄱ');
+{
+  const nCh = await m.locator('#cropChips button').count();
+  const firstTx = nCh ? (await m.locator('#cropChips button').first().innerText()).trim() : '';
+  check('초성 검색 ㄱㄷㅃㄱ → 고들빼기', nCh === 1 && firstTx === '고들빼기', `${nCh} / ${firstTx}`);
+}
+await m.locator('#cropSearch').fill('');
+
+// 분류 칩(특용/산채)
+await m.locator('#grpChips button[data-grp="특용/산채"]').click();
+{
+  const cntTx = await m.locator('#chipCount').innerText();
+  const nCh = await m.locator('#cropChips button').count();
+  check('특용/산채 칩 선택 시 목록·종수 갱신', /\d+종 \/ 전체 \d+종/.test(cntTx) && nCh > 20, `${cntTx} · ${nCh}개`);
+}
+await m.locator('#grpChips button[data-grp="전체"]').click();
+
+// 직접 계산(목록에 없는 작물)
+await m.locator('#customFold summary').click();
+await m.locator('#ccName').fill('세발나물(직접)');
+await m.locator('#ccGrow').fill('45');
+await m.locator('#ccHarv').fill('20');
+await m.locator('#ccDl').fill('2027-03-15');
+await m.locator('#btnCustomCalc').click();
+check('직접 계산 결과 표시', (await m.locator('#customResult').innerText()).includes('수확·판매 종료'), (await m.locator('#customResult').innerText()).slice(0, 60));
+await m.screenshot({ path: path.join(OUT, 'mobile-360-custom-calc.png'), fullPage: true });
 await m.locator('#cropChips button[data-crop="zucchini"]').click();
 
 // 직접 보정 열기 → 적용
@@ -96,7 +145,7 @@ await m.locator('#segHeat button[data-v="unheated"]').click();
 
 // 후보 클릭 → 작물로 이동
 await m.locator('#candList .cand').first().click();
-check('후보 클릭 시 작물로 찾기로 이동', await m.locator('#panel-crop').isVisible() && (await m.locator('.res-name').innerText()).length > 0, await m.locator('.res-name').innerText());
+check('후보 클릭 시 작물로 찾기로 이동', await m.locator('#panel-crop').isVisible() && (await m.locator('.res-card .res-name').innerText()).length > 0, await m.locator('.res-card .res-name').innerText());
 
 // 타임라인: 주키니 계획 담기 → 이어 심기
 await m.locator('#cropChips button[data-crop="zucchini"]').click();

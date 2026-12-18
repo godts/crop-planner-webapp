@@ -23,7 +23,28 @@
     lastCands: [],
   };
 
-  const GROUPS = ['전체', '과채', '엽채', '근채', '조미', '서류'];
+  const GROUPS = ['전체', '과채', '엽채', '근채', '조미', '서류', '특용/산채', '기타'];
+  // 한글 초성 검색용(예: ㄱㄷㅃㄱ → 고들빼기)
+  const CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  function chosung(s) {
+    let out = '';
+    for (const ch of String(s || '')) {
+      const c = ch.charCodeAt(0);
+      if (c >= 0xAC00 && c <= 0xD7A3) out += CHO[Math.floor((c - 0xAC00) / 588)];
+      else out += ch;
+    }
+    return out;
+  }
+  const squashStr = s => String(s || '').replace(/\s+/g, '');
+  function matchCrop(c, q) {
+    if (!q) return true;
+    const t = squashStr(q);
+    if (squashStr(c.name).includes(t)) return true;
+    if (chosung(c.name).includes(t)) return true;
+    if ((c.note || '').includes(q)) return true;
+    if (c.id.includes(t)) return true;
+    return (c.forms || []).some(f => squashStr(f.name).includes(t) || chosung(f.name).includes(t));
+  }
   const TL_COLORS = ['#2b7a4b', '#d99a1f', '#3b6fd4', '#c0504d', '#7a5bc7', '#2a9aa8', '#b5651d', '#5e8d3a'];
 
   // ---------- 헤더 조건 ----------
@@ -75,13 +96,15 @@
   // ---------- 작물로 찾기 ----------
   function renderCropChips() {
     const grpBox = $('#grpChips');
-    grpBox.innerHTML = GROUPS.map(g => `<button type="button" data-grp="${g}" class="${g === state.grp ? 'on' : ''}">${g}</button>`).join('');
+    const countOf = g => g === '전체' ? crops.length : crops.filter(c => c.group === g).length;
+    grpBox.innerHTML = GROUPS.map(g => `<button type="button" data-grp="${g}" class="${g === state.grp ? 'on' : ''}" title="${countOf(g)}종">${g}<span class="gc">${countOf(g)}</span></button>`).join('');
     const q = state.q.trim();
-    const list = crops.filter(c => (state.grp === '전체' || c.group === state.grp) &&
-      (!q || c.name.includes(q) || (c.note || '').includes(q) || c.id.includes(q) || (c.forms || []).some(f => f.name.includes(q))));
+    const list = crops.filter(c => (state.grp === '전체' || c.group === state.grp) && matchCrop(c, q));
     const box = $('#cropChips');
-    if (!list.length) { box.innerHTML = '<div class="empty">검색 결과가 없습니다. 위의 ‘직접 계산’으로 생육일수만 넣어 계산할 수도 있어요.</div>'; return; }
-    box.innerHTML = list.map(c => `<button type="button" data-crop="${c.id}" class="${c.id === state.cropId ? 'on' : ''}">${esc(c.name)}</button>`).join('');
+    const cnt = $('#chipCount');
+    if (cnt) cnt.textContent = q || state.grp !== '전체' ? `${list.length}종 / 전체 ${crops.length}종` : `전체 ${crops.length}종`;
+    if (!list.length) { box.innerHTML = '<div class="empty">검색 결과가 없습니다. 아래 ‘목록에 없는 작물 직접 계산’에 생육일수·수확기간·마감일을 넣어 역산할 수도 있어요.</div>'; return; }
+    box.innerHTML = list.map(c => `<button type="button" data-crop="${c.id}" class="${c.id === state.cropId ? 'on' : ''}${(c.forms || []).length ? '' : ' muted'}" title="${esc(c.group)}${(c.forms || []).length ? '' : ' · 시기 수치 없음'}${c.market ? ' · 도매시장 통계 있음' : ''}">${esc(c.name)}</button>`).join('');
   }
 
   function planForState(crop) {
@@ -97,7 +120,18 @@
     const p = planForState(crop);
     const host = $('#cropResult');
     if (!p.ok) {
-      host.innerHTML = `<div class="card"><p class="warnline danger">이 작물은 농사로 표준영농작업력에 작형별 수확기 정보가 없어 자동 역산이 어렵습니다. ‘직접 계산’으로 생육일수를 넣어 계산해 보세요.</p></div>`;
+      const why = p.error === 'no-harvest-range'
+        ? '수확 시기가 1년 안에 끝나지 않는 작물(다년생·2~3년 차 수확 등)이거나 수확기 수치가 없어 1년 역산이 어렵습니다.'
+        : '작형별 파종·수확 시기 수치가 없어 자동 역산이 어렵습니다.';
+      host.innerHTML = `<div class="card">
+        <h2 class="sec-t" style="margin-top:0">${esc(crop.name)}<span class="thin">${esc(crop.group)}</span></h2>
+        ${crop.note ? `<p class="hint">${esc(crop.note)}</p>` : ''}
+        <p class="warnline danger">${why} 아래 <b>직접 계산</b>에 생육일수·수확기간·마감일을 넣으면 바로 역산해 타임라인에 담을 수 있습니다.</p>
+        <div class="acts"><button type="button" class="btn" id="btnGoCustom">이 작물로 직접 계산하기</button></div>
+        ${(crop.forms || []).length ? `<details class="fold"><summary>농사로 공식 자료(참고)</summary><div class="fold-body"><table class="off"><thead><tr><th>작형</th><th>씨뿌림</th><th>아주심기</th><th>수확기</th><th>성출하기</th></tr></thead><tbody>${crop.forms.map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.sow || '-')}</td><td>${esc(f.plant || '-')}</td><td>${esc(f.harvest || '-')}</td><td>${esc(f.peak || '-')}</td></tr>`).join('')}</tbody></table><p class="hint">출처: ${esc(crop.source || '')}</p></div></details>` : ''}
+      </div>`;
+      const b = $('#btnGoCustom');
+      if (b) b.addEventListener('click', () => openCustomFor(crop.name));
       return;
     }
     const risk = CC.riskOf(p.daysLeftToDeadline);
@@ -108,7 +142,8 @@
     if (p.startPassed) warn.push(`<div class="warnline"><b>파종 시기가 지났습니다</b> — 이 작형의 파종 마감일(계산값)이 ${p.sowPassedDays}일 전입니다. ‘직접 보정’에서 생육일수를 줄이거나 마감일을 늦춰 다시 계산하거나, 아래 다른 작형을 고르세요.</div>`);
     if (p.alignment === 'early') warn.push(`<div class="warnline ok">농사로 공식 파종기보다 <b>${p.alignDays}일 이릅니다</b> (${esc(p.official.sow || p.official.plant || '-')}). 노지 출하 전에 끝내려면 이만큼 앞당겨야 한다는 뜻입니다.</div>`);
     if (p.alignment === 'late') warn.push(`<div class="warnline">농사로 공식 파종기보다 <b>${p.alignDays}일 늦습니다</b> (${esc(p.official.sow || p.official.plant || '-')}). 마감선 안에 들어오는지 다시 확인하세요.</div>`);
-    if (p.deadlineBasis === 'official-peak') warn.push(`<div class="warnline">이 작물은 도매시장 통계가 없어 마감선을 <b>농사로 공식 성출하기 종료</b>로 잡았습니다.</div>`);
+    if (p.deadlineBasis === 'official-peak') warn.push(`<div class="warnline">이 작물은 도매시장 통계가 없어 마감선을 <b>${esc(p.deadlineSource)}</b>로 잡았습니다.</div>`);
+    if (p.noSowInfo) warn.push(`<div class="warnline"><b>파종·정식 시기 수치가 없는 작형</b>입니다(다년생 산채·약초 등 수확기만 표기). 생육일수 70일 기본값으로 계산했으니 ‘직접 보정’에서 실제 생육일수를 넣으세요.</div>`);
     if (typeof state.formIndex !== 'number' && p.alternates) {
       const skipped = p.alternates.find(a => a.formIndex !== p.formIndex && a.startPassed && a.feasible === false) || p.alternates.find(a => a.formIndex < p.formIndex && a.startPassed);
       if (skipped) warn.push(`<div class="warnline"><b>${esc(skipped.formName)}</b> — 파종 마감일 ${esc(skipped.sow)}이 이미 지나 자동으로 <b>${esc(p.formName)}</b>을 골랐습니다. 아래 작형 버튼으로 바꿔 볼 수 있습니다.</div>`);
@@ -322,6 +357,67 @@
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="반입량과 경락가 그래프">${grid}${bars}${line}${xl}${ylab}${plab}</svg>`;
   }
 
+  // ---------- 목록에 없는 작물 직접 계산 ----------
+  function openCustomFor(name) {
+    const fold = $('#customFold');
+    if (!fold) return;
+    fold.open = true;
+    if (name) $('#ccName').value = name;
+    const d = CC.addDays(TODAY, 90);
+    if (!$('#ccDl').value) $('#ccDl').value = CC.ymd(d);
+    $('#customCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function customInputs() {
+    return {
+      name: ($('#ccName').value || '').trim() || '직접 입력 작물',
+      growDays: $('#ccGrow').value ? +$('#ccGrow').value : 60,
+      harvestDays: $('#ccHarv').value ? +$('#ccHarv').value : 30,
+      deadline: $('#ccDl').value || CC.ymd(CC.addDays(TODAY, 90)),
+    };
+  }
+  function runCustomCalc() {
+    const v = customInputs();
+    const p = CC.planCustom({ today: TODAY, growDays: v.growDays, harvestDays: v.harvestDays, deadline: v.deadline });
+    state.customPlan = { plan: p, name: v.name };
+    renderCustomResult();
+    return state.customPlan;
+  }
+  function renderCustomResult() {
+    const box = $('#customResult');
+    if (!box) return;
+    const cur = state.customPlan;
+    if (!cur) { box.innerHTML = ''; return; }
+    const p = cur.plan;
+    const risk = CC.riskOf(p.daysLeftToDeadline);
+    box.innerHTML = `<div class="cust-res">
+      <div class="res-top"><h3 class="cust-name">${esc(cur.name)}</h3><span class="badge form">직접 계산</span><span class="badge ${risk.key}">${esc(risk.label)}</span></div>
+      <div class="steps">
+        <div class="step s1 ${p.dates.sow < TODAY ? 'passed' : ''}"><i>파종 마감일</i><b>${CC.koDate(p.dates.sow)}</b></div>
+        <div class="step s3"><i>첫 수확 시작</i><b>${CC.koDate(p.dates.harvestStart)}</b></div>
+        <div class="step s4"><i>수확·판매 종료</i><b>${CC.koDate(p.dates.harvestEnd)}</b></div>
+      </div>
+      <p class="hint">생육일수 <b>${p.growDays}일</b> · 수확기간 <b>${p.harvestDays}일</b> · 마감일까지 <b>${p.daysLeftToDeadline}일</b>${p.startPassed ? ' · 파종 마감일이 이미 지났습니다(' + p.sowPassedDays + '일 전)' : ''}</p>
+    </div>`;
+  }
+  function addCustomToTimeline() {
+    const cur = state.customPlan || runCustomCalc();
+    const p = cur.plan;
+    state.timeline.push({
+      cropId: 'custom:' + cur.name, cropName: cur.name, formIndex: -1, formName: '직접 계산', formType: '직접',
+      sow: CC.ymd(p.dates.sow), harvestStart: CC.ymd(p.dates.harvestStart), harvestEnd: CC.ymd(p.dates.harvestEnd),
+      deadline: CC.ymd(p.dates.deadline), needHeat: false, custom: true,
+    });
+    state.timeline.sort((a, b) => a.sow < b.sow ? -1 : 1);
+    state.tab = 'timeline'; refreshTabs(); renderTimelinePanel();
+    window.scrollTo({ top: 0 });
+  }
+  function bindCustomCalc() {
+    const calc = $('#btnCustomCalc'); const tl = $('#btnCustomTl');
+    if (!calc || !tl) return;
+    calc.addEventListener('click', runCustomCalc);
+    tl.addEventListener('click', addCustomToTimeline);
+  }
+
   // ---------- 날짜로 찾기 ----------
   function renderDatePanel() {
     $('#dateInput').value = state.date;
@@ -462,6 +558,7 @@
   function renderSources() {
     const items = [
       ...DATA.meta.sources,
+      `지금 앱에는 ${crops.length}종이 들어 있습니다. 농사로 표준영농작업력에 오른 채소·특용·약용·산채·식량작목을 빠짐없이 넣고, 그 목록에 없는 고수·달래·열무·봄동·케일·참나물·세발나물·돌나물은 농업기술길잡이·농촌진흥청 그린매거진·한국임업진흥원 매뉴얼·도 농업기술원 자료로 보탰습니다.`,
       '마감선 계산: 도매시장 통계가 있는 작물은 순별 평균가격이 최고가의 75% 아래로 2순 연속 내려가기 직전(또는 공식 성출하기 종료)을 마감선으로 봅니다.',
       '권역 보정: 중부(논산) 기준, 남부는 마감 −10일·생육 5% 단축, 북부·강원은 마감 +10일·생육 8% 연장. 가온(열풍기)은 생육 10% 단축, 무가온 겨울은 내한성 작물만 가능(생육 20% 연장).',
       '주키니호박 시장 통계: 2021~2025년 매월 5·15·25일(주말이면 다음 평일) 표본 3일/월을 전국 32개 공영도매시장 정산 자료에서 집계한 ‘표본일 하루 반입량(톤)’과 물량가중 원/kg 단가입니다.',
@@ -483,6 +580,16 @@
       const b = e.target.closest('button'); if (!b) return;
       state.grp = b.dataset.grp; renderCropChips();
     });
+    const more = $('#btnChipMore');
+    if (more) {
+      more.hidden = false;
+      more.textContent = '모두 펼치기';
+      more.addEventListener('click', () => {
+        state.chipsOpen = !state.chipsOpen;
+        $('#cropChips').classList.toggle('open', state.chipsOpen);
+        more.textContent = state.chipsOpen ? '접기' : '모두 펼치기';
+      });
+    }
     $('#cropChips').addEventListener('click', e => {
       const b = e.target.closest('button[data-crop]'); if (!b) return;
       state.cropId = b.dataset.crop; state.formIndex = null; state.custom = null;
@@ -539,7 +646,7 @@
   function init() {
     if (!window.APP_DATA) { document.body.innerHTML = '<p style="padding:20px">데이터를 불러오지 못했습니다.</p>'; return; }
     state.cropId = 'zucchini';
-    bindCond(); bindCropSearch(); bindDatePanel(); bindTimelinePanel(); bindPwa();
+    bindCond(); bindCropSearch(); bindCustomCalc(); bindDatePanel(); bindTimelinePanel(); bindPwa();
     refreshCond(); refreshTabs(); renderSources(); renderAll();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

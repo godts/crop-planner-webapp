@@ -68,12 +68,33 @@
   <section id="panel-crop" class="panel">
     <div class="card search-card">
       <label class="sr" for="cropSearch">작물 검색</label>
-      <input id="cropSearch" type="search" placeholder="작물 이름 검색 (예: 주키니, 냉이, 상추)" autocomplete="off">
+      <input id="cropSearch" type="search" placeholder="작물 이름·초성 검색 (예: 주키니, ㄱㄷㅃㄱ, 냉이)" autocomplete="off">
       <div class="grp-chips" id="grpChips"></div>
+      <div class="chips-head"><span id="chipCount" class="thin"></span><button type="button" class="linkish" id="btnChipMore" hidden></button></div>
       <div class="crop-chips" id="cropChips"></div>
     </div>
 
     <div id="cropResult" aria-live="polite"></div>
+
+    <div class="card" id="customCard">
+      <details class="fold" id="customFold">
+        <summary>목록에 없는 작물 직접 계산 — 이름·생육일수·수확기간·마감일만 넣으면 역산·타임라인에 담깁니다</summary>
+        <div class="fold-body">
+          <div class="cust cust4">
+            <div><label for="ccName">작물 이름</label><input id="ccName" type="text" placeholder="예: 세발나물" autocomplete="off"></div>
+            <div><label for="ccGrow">생육일수(파종→첫 수확)</label><input id="ccGrow" type="number" min="5" max="400" value="60"></div>
+            <div><label for="ccHarv">수확기간(일)</label><input id="ccHarv" type="number" min="1" max="300" value="30"></div>
+            <div><label for="ccDl">목표 출하 마감일</label><input id="ccDl" type="date"></div>
+          </div>
+          <div class="acts">
+            <button type="button" class="btn sm" id="btnCustomCalc">역산하기</button>
+            <button type="button" class="btn sm ghost" id="btnCustomTl">타임라인에 담기</button>
+          </div>
+          <div id="customResult"></div>
+          <p class="cust-note">목록에 없는 작물·농가 품종 차이를 반영할 때 쓰세요. 여기 넣은 값에는 권역·가온 보정계수를 적용하지 않고, 입력한 그대로 역산합니다.</p>
+        </div>
+      </details>
+    </div>
   </section>
 
   <!-- ============ 2. 날짜로 찾기 ============ -->
@@ -127,7 +148,7 @@
 <footer class="foot">
   <a class="feedback" href="https://open.kakao.com/o/g6TEWk0i" target="_blank" rel="noopener noreferrer"
      title="카카오 오픈채팅에서 의견·오류 제보하기 (새 창)"><span class="ico" aria-hidden="true">💬</span>의견·오류 제보 (카카오 오픈채팅)</a>
-  <p class="fnote"><b>하우스 작부달력</b> · plan.jacobtalktoyou.com<br>농촌진흥청 농사로 표준영농작업력(작형별 파종·정식·수확·성출하기)과 KREI 농업관측센터·서울시농수산식품공사 가락도매시장 통계, 농림축산식품부 도매시장 정산 가격 정보(전국 32개 시장)를 근거로 합니다.</p>
+  <p class="fnote"><b>하우스 작부달력</b> · plan.jacobtalktoyou.com<br>농촌진흥청 농사로 표준영농작업력(작형별 파종·정식·수확·성출하기) 전체 작목과 KREI 농업관측센터·서울시농수산식품공사 가락도매시장 통계, 농림축산식품부 도매시장 정산 가격 정보(전국 32개 시장)를 근거로 합니다. 지금 <b>99종</b>이 들어 있습니다.</p>
   <p class="fnote">마감선은 ‘성출하기 종료’ 또는 ‘순별 평균가격이 최고가의 75% 아래로 2순 연속 내려가기 직전’으로 정하며, 권역·가온 보정(남부 마감 −10일·북부 +10일 등)은 일선 지도 기준을 단순화한 추정치입니다. 실제 파종·수확 결정은 품종·지역 여건과 함께 판단하세요.</p>
 </footer>
 
