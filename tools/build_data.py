@@ -221,11 +221,35 @@ def build_crop(c):
             forms.append(make_form(f))
     note_parts = [note] + extra_notes
     note = ' '.join(x for x in note_parts if x)
+    forms = dedupe_forms(forms)
     return {
         'id': cid, 'name': name, 'group': group, 'market': mkey, 'coldHardy': hardy,
         'note': note, 'temp': temp, 'forms': forms,
         'source': '농촌진흥청 농사로 표준영농작업력(' + ','.join(keys) + ')',
     }
+
+
+
+def dedupe_forms(forms):
+    """같은 작형 이름의 중복(저장용 열 등)을 정리한다.
+    - 이름·파종·수확이 같은 행은 한 번만
+    - 수확기가 비었거나 '-'인 행은 같은 이름의 정상 행이 있으면 버린다
+    """
+    def keyname(f):
+        return re.sub(r'\s+', '', f['name'])
+
+    good_names = {keyname(f) for f in forms if f['rng'].get('harvest')}
+    out = []
+    seen = set()
+    for f in forms:
+        k = (keyname(f), f['sow'], f['harvest'])
+        if k in seen:
+            continue
+        seen.add(k)
+        if not f['rng'].get('harvest') and keyname(f) in good_names:
+            continue
+        out.append(f)
+    return out
 
 
 def build_extra(e):
