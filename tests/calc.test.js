@@ -1,0 +1,278 @@
+// 하우스 작부달력 — 단위 테스트 (node --test)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../calc.js');
+const cropsData = require('../data/crops.json');
+const market = require('../data/market.json');
+
+const byId = id => cropsData.crops.find(c => c.id === id);
+const TODAY = C.mk(2026, 12, 19);
+
+test('데이터: 32개 작물, 모든 작물에 작형이 1개 이상', () => {
+  assert.equal(cropsData.crops.length, 32);
+  for (const c of cropsData.crops) {
+    assert.ok(c.forms.length >= 1, c.id + ' has no forms');
+    assert.ok(c.name && c.group);
+  }
+});
+
+test('데이터: 시장 통계는 월별 12칸·순별 36칸이 모두 있다', () => {
+  const keys = Object.keys(market);
+  assert.ok(keys.length >= 14, 'market entries ' + keys.length);
+  for (const k of keys) {
+    const s = C.marketSeries(market[k], 'normal');
+    assert.ok(s, k);
+    assert.equal(s.monthly.length, 12, k + ' monthly');
+    assert.equal(s.periods.length, 36, k + ' periods');
+  }
+  const z = market.zucchini;
+  assert.equal(z.years.length, 6);
+  assert.equal(z.series['2025'].monthly.length, 12);
+  assert.equal(z.normal2021_2025.periods.length, 36);
+});
+
+test('데이터: 출처 문구가 공식 기관을 밝힌다', () => {
+  const s = cropsData.meta.sources.join(' ');
+  assert.match(s, /농사로/);
+  assert.match(s, /KREI/);
+  assert.match(s, /공공데이터포털/);
+  assert.match(market.squash.source, /서울특별시농수산식품공사/);
+  assert.match(market.zucchini.source, /전국 32개/);
+});
+
+test('기간 변환: "12월 상순"은 12/1~12/10, "2월 하순"은 2/21~2/28', () => {
+  const r1 = C.resolveRange(2025, { sm: 12, sp: '상', em: 12, ep: '상' });
+  assert.equal(C.ymd(r1.start), '2025-12-01');
+  assert.equal(C.ymd(r1.end), '2025-12-10');
+  const r2 = C.resolveRange(2025, { sm: 2, sp: '하', em: 2, ep: '하' });
+  assert.equal(C.ymd(r2.start), '2025-02-21');
+  assert.equal(C.ymd(r2.end), '2025-02-28');
+});
+
+test('기간 변환: 해를 넘기는 작형(억제재배 11월 중~1월 하)은 다음 해로 이어진다', () => {
+  const z = byId('zucchini');
+  const f = z.forms.find(x => x.type === '억제');
+  const r = C.resolveRange(2025, f.rng.harvest[0]);
+  assert.equal(C.ymd(r.start), '2025-11-11');
+  assert.equal(C.ymd(r.end), '2026-01-31');
+});
+
+test('작형 템플릿: 호박 촉성재배 — 생육일수·수확일수·성출하기 종료', () => {
+  const f = byId('zucchini').forms.find(x => x.type === '촉성');
+  const t = C.formTemplate(f);
+  assert.ok(t.growDays >= 55 && t.growDays <= 90, 'growDays ' + t.growDays);
+  assert.ok(t.harvestDays >= 40 && t.harvestDays <= 80, 'harvestDays ' + t.harvestDays);
+  assert.equal(C.ymd(t.anchorPeakEnd), '2025-03-31');
+  assert.equal(C.ymd(t.harvestStart), '2025-02-11');
+});
+
+test('마감선: 주키니 촉성 — 순별 가격이 최고가 75% 아래로 2순 연속 내려가기 직전(3/31)', () => {
+  const f = byId('zucchini').forms.find(x => x.type === '촉성');
+  const t = C.formTemplate(f);
+  const s = C.marketSeries(market.zucchini, 'normal');
+  const dl = C.findDeadline(t, t, s);
+  assert.equal(dl.basis, 'market-weak');
+  assert.equal(C.mdOfDoy(dl.doy), '3/31');
+});
+
+test('마감선: 시장 통계가 없는 작물은 공식 성출하기 종료를 마감선으로 쓴다', () => {
+  const f = byId('naengi').forms.find(x => x.type === '촉성');
+  const t = C.formTemplate(f);
+  const dl = C.findDeadline(f, t, null);
+  assert.equal(dl.basis, 'official-peak');
+  assert.equal(C.mdOfDoy(dl.doy), '2/28');
+});
+
+test('역산: 호박 촉성(가온·중부) — 파종→정식→수확 시작→수확 종료(마감선) 순서와 간격', () => {
+  const c = byId('zucchini');
+  const p = C.planCrop(c, market.zucchini, { heating: 'heated', region: 'central', today: TODAY, formIndex: c.forms.findIndex(f => f.type === '촉성') });
+  assert.ok(p.ok);
+  assert.equal(p.formType, '촉성');
+  assert.equal(C.ymd(p.dates.harvestEnd), '2027-03-31');
+  assert.equal(C.ymd(p.dates.deadline), '2027-03-31');
+  assert.equal(C.diffDays(p.dates.harvestEnd, p.dates.harvestStart) + 1, p.harvestDays);
+  assert.equal(C.diffDays(p.dates.harvestStart, p.dates.sow), p.growDays);
+  assert.ok(C.diffDays(p.dates.plant, p.dates.sow) === p.nurseryDays);
+  assert.ok(p.dates.sow < p.dates.plant && p.dates.plant <= p.dates.harvestStart && p.dates.harvestStart <= p.dates.harvestEnd);
+  assert.equal(p.needHeat, false);
+});
+
+test('역산: 파종에서 첫 수확까지가 고객 보정(생육일수)을 반영한다', () => {
+  const c = byId('zucchini');
+  const base = C.planCrop(c, market.zucchini, { heating: 'heated', today: TODAY, formIndex: 0 });
+  const cust = C.planCrop(c, market.zucchini, { heating: 'heated', today: TODAY, formIndex: 0, custom: { growDays: 40, harvestDays: 30, deadline: '2027-03-31' } });
+  assert.equal(cust.growDays, 40);
+  assert.equal(cust.harvestDays, 30);
+  assert.equal(C.ymd(cust.dates.harvestEnd), '2027-03-31');
+  assert.equal(C.ymd(cust.dates.harvestStart), '2027-03-02');
+  assert.equal(C.ymd(cust.dates.sow), '2027-01-21');
+  assert.ok(cust.dates.sow > base.dates.sow);
+  assert.ok(cust.customApplied.length >= 3);
+});
+
+test('보정: 권역 — 남부는 마감 10일 이르고 생육 5% 빠름, 북부·강원은 마감 10일 늦고 8% 느림', () => {
+  const c = byId('cucumber');
+  const fIndex = c.forms.findIndex(f => f.type === '조숙');
+  const cen = C.planCrop(c, market.cucumber, { heating: 'unheated', region: 'central', today: TODAY, formIndex: fIndex });
+  const sou = C.planCrop(c, market.cucumber, { heating: 'unheated', region: 'south', today: TODAY, formIndex: fIndex });
+  const nor = C.planCrop(c, market.cucumber, { heating: 'unheated', region: 'north', today: TODAY, formIndex: fIndex });
+  assert.equal(C.diffDays(sou.dates.deadline, cen.dates.deadline), -10);
+  assert.equal(C.diffDays(nor.dates.deadline, cen.dates.deadline), 10);
+  assert.ok(sou.growDays < cen.growDays);
+  assert.ok(nor.growDays > cen.growDays);
+  assert.equal(cen.factors.region, 1);
+  assert.equal(sou.factors.region, 0.95);
+  assert.equal(nor.factors.region, 1.08);
+});
+
+test('보정: 가온(열풍기)은 같은 작형의 생육일수를 10% 줄인다', () => {
+  const c = byId('cucumber');
+  const fIndex = c.forms.findIndex(f => f.type === '촉성');
+  const heated = C.planCrop(c, market.cucumber, { heating: 'heated', today: TODAY, formIndex: fIndex });
+  const unheated = C.planCrop(c, market.cucumber, { heating: 'unheated', today: TODAY, formIndex: fIndex });
+  assert.ok(heated.growDays < unheated.growDays, `${heated.growDays} < ${unheated.growDays}`);
+  assert.ok(unheated.needHeat, '무가온 겨울 오이는 가온 필요 표시');
+  assert.equal(heated.needHeat, false);
+  assert.ok(unheated.adjustments.some(s => s.includes('가온')));
+});
+
+test('보정: 내한성 작물(냉이·시금치)은 무가온 겨울에도 가능하고 생육일수가 20% 늘어난다', () => {
+  const c = byId('naengi');
+  const fIndex = c.forms.findIndex(f => f.type === '촉성');
+  const un = C.planCrop(c, null, { heating: 'unheated', today: TODAY, formIndex: fIndex });
+  assert.equal(un.needHeat, false);
+  assert.ok(un.factors.heat === 1.2 || !un.adjustments.some(s => s.includes('20%')) === false);
+});
+
+test('작형 자동 선택: 무가온 호박은 가온이 필요한 작형을 피하고 남은 시기의 작형을 고른다', () => {
+  const c = byId('zucchini');
+  const p = C.planCrop(c, market.zucchini, { heating: 'unheated', region: 'central', today: TODAY });
+  assert.ok(p.ok);
+  assert.equal(p.needHeat, false);
+  assert.equal(p.startPassed, false);
+  assert.ok(p.alternates.length === c.forms.length);
+  assert.equal(C.ymd(p.dates.harvestEnd), C.ymd(p.dates.deadline));
+});
+
+test('날짜로 찾기: 2026-12-20(무가온·중부) 후보 — 마감 안에 들어오고, 여유일 내림차순·가온 필요는 뒤로', () => {
+  const rec = C.recommendByDate('2026-12-20', cropsData.crops, market, { heating: 'unheated', region: 'central' });
+  assert.ok(rec.length >= 3);
+  for (const r of rec) {
+    assert.ok(r.marginDays >= 0);
+    assert.ok(r.harvestEnd <= r.deadline);
+    assert.ok(r.harvestStart < r.harvestEnd || C.diffDays(r.harvestEnd, r.harvestStart) >= 0);
+    assert.ok(['safe', 'caution', 'edge'].includes(r.risk));
+  }
+  // 가온 필요(false)가 앞, 그 안에서 여유일 내림차순
+  const unheated = rec.filter(r => !r.needHeat);
+  for (let i = 1; i < unheated.length; i += 1) assert.ok(unheated[i - 1].marginDays >= unheated[i].marginDays);
+  const firstHeatIdx = rec.findIndex(r => r.needHeat);
+  if (firstHeatIdx >= 0) assert.ok(rec.slice(firstHeatIdx).every(r => r.needHeat));
+});
+
+test('날짜로 찾기: 가온(열풍기) 모드에는 겨울~봄 시설작물(상추·배추 등)이 추가되고 주키니가 2월 중 파종으로 잡힌다', () => {
+  const rec = C.recommendByDate('2026-12-20', cropsData.crops, market, { heating: 'heated', region: 'central' });
+  const ids = rec.map(r => r.cropId);
+  assert.ok(ids.includes('lettuce'));
+  assert.ok(ids.includes('zucchini'));
+  const z = rec.find(r => r.cropId === 'zucchini');
+  assert.equal(C.ymd(z.sow), '2026-12-20');
+  assert.ok(z.harvestEnd <= z.deadline);
+});
+
+test('날짜로 찾기: 파종기를 벗어난 날짜는 기본 제외, allowOutOfWindow면 표시', () => {
+  const base = C.recommendByDate('2027-02-01', cropsData.crops, market, { heating: 'heated', region: 'central' });
+  const allow = C.recommendByDate('2027-02-01', cropsData.crops, market, { heating: 'heated', region: 'central', allowOutOfWindow: true });
+  assert.ok(allow.length >= base.length);
+  assert.ok(allow.some(r => r.outOfWindow === true));
+  assert.ok(base.every(r => !r.outOfWindow));
+});
+
+test('날짜로 찾기: 같은 날 남부와 북부·강원의 여유일이 다르다(마감선 이동)', () => {
+  const s = C.recommendByDate('2027-01-15', cropsData.crops, market, { heating: 'heated', region: 'south' });
+  const n = C.recommendByDate('2027-01-15', cropsData.crops, market, { heating: 'heated', region: 'north' });
+  const pick = id => (s.find(r => r.cropId === id) || {}).deadline;
+  const pickN = id => (n.find(r => r.cropId === id) || {}).deadline;
+  const ids = s.filter(r => n.some(x => x.cropId === r.cropId)).map(r => r.cropId);
+  assert.ok(ids.length > 0);
+  const id = ids[0];
+  assert.ok(pickN(id) > pick(id), 'north deadline should be later than south');
+});
+
+test('이어 심기: 주키니 촉성(3/31 종료) 다음 날부터 후보를 찾고 현재 작물은 뺀다', () => {
+  const tl = [{ cropId: 'zucchini', formName: '촉성재배', sow: '2026-12-08', harvestStart: '2027-02-11', harvestEnd: '2027-03-31' }];
+  const next = C.chainNext(tl, cropsData.crops, market, { heating: 'heated', region: 'central' });
+  assert.ok(next.length >= 1);
+  for (const r of next) {
+    assert.equal(C.ymd(r.sow), '2027-04-01');
+    assert.notEqual(r.cropId, 'zucchini');
+    assert.ok(r.harvestEnd <= r.deadline);
+  }
+  const c = C.nextCandidates('2027-04-01', cropsData.crops, market, { heating: 'heated', excludeIds: ['zucchini', 'squash'] });
+  assert.ok(c.every(r => r.cropId !== 'zucchini' && r.cropId !== 'squash'));
+});
+
+test('1년 타임라인: 여름 휴경/토양소독 구간(6~8월 30일 이상)을 찾는다', () => {
+  const tl = [
+    { cropId: 'zucchini', sow: '2027-02-01', harvestEnd: '2027-05-31' },
+    { cropId: 'napa', sow: '2027-09-01', harvestEnd: '2027-11-30' },
+  ];
+  const gaps = C.findFallows(tl, 2027);
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0].start, '2027-06-01');
+  assert.equal(gaps[0].end, '2027-08-31');
+  assert.ok(gaps[0].days >= 30 && gaps[0].isSummer);
+});
+
+test('직접 계산: 작물 없이 생육일수·수확기간·마감일로 역산', () => {
+  const p = C.planCustom({ today: TODAY, growDays: 45, harvestDays: 20, deadline: '2027-02-28' });
+  assert.equal(C.ymd(p.dates.harvestEnd), '2027-02-28');
+  assert.equal(C.ymd(p.dates.harvestStart), '2027-02-09');
+  assert.equal(C.ymd(p.dates.sow), '2026-12-26');
+  assert.equal(p.feasible, true);
+  assert.equal(p.startPassed, false);
+  const late = C.planCustom({ today: TODAY, growDays: 45, harvestDays: 20, deadline: '2027-01-10' });
+  assert.equal(late.startPassed, true);
+  assert.ok(late.sowPassedDays > 0);
+});
+
+test('위험도 등급: 여유 14일 이상 안전, 1~13일 주의, 0일 경계', () => {
+  assert.equal(C.riskOf(20).key, 'safe');
+  assert.equal(C.riskOf(14).key, 'safe');
+  assert.equal(C.riskOf(13).key, 'caution');
+  assert.equal(C.riskOf(1).key, 'caution');
+  assert.equal(C.riskOf(0).key, 'edge');
+  assert.equal(C.riskOf(-1).key, 'danger');
+});
+
+test('노지 출하 압력: 시장 통계가 있으면 12개월 0~1 지수, 없으면 null', () => {
+  const pr = C.volumePressure(C.marketSeries(market.squash, 'normal'));
+  assert.equal(pr.length, 12);
+  assert.ok(Math.max(...pr) === 1);
+  assert.ok(pr.every(x => x >= 0 && x <= 1));
+  assert.equal(C.volumePressure(null), null);
+});
+
+test('시장 시리즈: 주키니는 2021~2025 평균과 최근 연도(2025년)를 함께 준다', () => {
+  const s = C.marketSeries(market.zucchini, 'normal');
+  assert.equal(s.normalName, '2021~2025 평균');
+  assert.ok(s.cur && s.cur.name === '2025년');
+  assert.ok(s.monthly.every(x => x.price > 0 && x.vol > 0));
+  assert.match(s.priceUnit, /원\/kg/);
+});
+
+test('안정성: 모든 작물 planCrop이 예외 없이 결과를 낸다(가온/무가온, 3개 권역)', () => {
+  let n = 0;
+  for (const c of cropsData.crops) {
+    for (const heating of ['unheated', 'heated']) {
+      for (const region of ['central', 'south', 'north']) {
+        const p = C.planCrop(c, c.market ? market[c.market] : null, { heating, region, today: TODAY });
+        assert.ok(p.ok, c.id + ' ' + heating + ' ' + region);
+        assert.ok(!isNaN(p.dates.sow.getTime()));
+        assert.ok(C.diffDays(p.dates.harvestEnd, p.dates.harvestStart) + 1 === p.harvestDays);
+        n += 1;
+      }
+    }
+  }
+  assert.equal(n, 32 * 6);
+});

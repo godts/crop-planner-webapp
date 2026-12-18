@@ -1,0 +1,3988 @@
+{
+ "source": "농림축산식품부 공공데이터포털 도매시장 정산 가격 정보 (전국 32개 공영도매시장)",
+ "item": "쥬키니(주키니)호박",
+ "unit": {
+  "price": "원/kg (규격 무게로 환산한 물량가중 평균)",
+  "volume": "표본일 하루 반입량(톤)"
+ },
+ "method": "2021~2025년 매월 5·15·25일(주말이면 다음 평일) 표본 3일/월, 2026년은 1~11월. 초순=5일 표본, 중순=15일 표본, 하순=25일 표본.",
+ "days": 213,
+ "years": [
+  "2021",
+  "2022",
+  "2023",
+  "2024",
+  "2025",
+  "2026"
+ ],
+ "series": {
+  "2021": {
+   "monthly": [
+    {
+     "m": 1,
+     "tons": 112.6,
+     "wonPerKg": 1979.3,
+     "wonPerBox": 19839.7
+    },
+    {
+     "m": 2,
+     "tons": 128.5,
+     "wonPerKg": 1544.0,
+     "wonPerBox": 15429.0
+    },
+    {
+     "m": 3,
+     "tons": 113.5,
+     "wonPerKg": 2162.7,
+     "wonPerBox": 21513.3
+    },
+    {
+     "m": 4,
+     "tons": 117.2,
+     "wonPerKg": 836.0,
+     "wonPerBox": 8286.7
+    },
+    {
+     "m": 5,
+     "tons": 106.9,
+     "wonPerKg": 1690.7,
+     "wonPerBox": 16780.0
+    },
+    {
+     "m": 6,
+     "tons": 88.2,
+     "wonPerKg": 811.0,
+     "wonPerBox": 8110.0
+    },
+    {
+     "m": 7,
+     "tons": 76.2,
+     "wonPerKg": 597.7,
+     "wonPerBox": 5975.3
+    },
+    {
+     "m": 8,
+     "tons": 85.2,
+     "wonPerKg": 792.3,
+     "wonPerBox": 7953.0
+    },
+    {
+     "m": 9,
+     "tons": 96.6,
+     "wonPerKg": 1396.7,
+     "wonPerBox": 14002.7
+    },
+    {
+     "m": 10,
+     "tons": 77.7,
+     "wonPerKg": 2120.3,
+     "wonPerBox": 20942.3
+    },
+    {
+     "m": 11,
+     "tons": 58.6,
+     "wonPerKg": 2971.0,
+     "wonPerBox": 29542.3
+    },
+    {
+     "m": 12,
+     "tons": 123.1,
+     "wonPerKg": 1463.7,
+     "wonPerBox": 14699.7
+    }
+   ],
+   "periods": [
+    {
+     "m": 1,
+     "p": 1,
+     "tons": 94.5,
+     "wonPerKg": 1094.0,
+     "wonPerBox": 10970.0
+    },
+    {
+     "m": 1,
+     "p": 2,
+     "tons": 92.2,
+     "wonPerKg": 2410.0,
+     "wonPerBox": 24106.0
+    },
+    {
+     "m": 1,
+     "p": 3,
+     "tons": 151.0,
+     "wonPerKg": 2434.0,
+     "wonPerBox": 24443.0
+    },
+    {
+     "m": 2,
+     "p": 1,
+     "tons": 105.7,
+     "wonPerKg": 2654.0,
+     "wonPerBox": 26499.0
+    },
+    {
+     "m": 2,
+     "p": 2,
+     "tons": 174.8,
+     "wonPerKg": 841.0,
+     "wonPerBox": 8377.0
+    },
+    {
+     "m": 2,
+     "p": 3,
+     "tons": 105.0,
+     "wonPerKg": 1137.0,
+     "wonPerBox": 11411.0
+    },
+    {
+     "m": 3,
+     "p": 1,
+     "tons": 95.9,
+     "wonPerKg": 2602.0,
+     "wonPerBox": 25582.0
+    },
+    {
+     "m": 3,
+     "p": 2,
+     "tons": 164.3,
+     "wonPerKg": 2122.0,
+     "wonPerBox": 21275.0
+    },
+    {
+     "m": 3,
+     "p": 3,
+     "tons": 80.2,
+     "wonPerKg": 1764.0,
+     "wonPerBox": 17683.0
+    },
+    {
+     "m": 4,
+     "p": 1,
+     "tons": 185.0,
+     "wonPerKg": 983.0,
+     "wonPerBox": 9869.0
+    },
+    {
+     "m": 4,
+     "p": 2,
+     "tons": 72.7,
+     "wonPerKg": 976.0,
+     "wonPerBox": 9504.0
+    },
+    {
+     "m": 4,
+     "p": 3,
+     "tons": 94.0,
+     "wonPerKg": 549.0,
+     "wonPerBox": 5487.0
+    },
+    {
+     "m": 5,
+     "p": 1,
+     "tons": 96.6,
+     "wonPerKg": 978.0,
+     "wonPerBox": 9506.0
+    },
+    {
+     "m": 5,
+     "p": 2,
+     "tons": 147.0,
+     "wonPerKg": 1025.0,
+     "wonPerBox": 10268.0
+    },
+    {
+     "m": 5,
+     "p": 3,
+     "tons": 77.0,
+     "wonPerKg": 3069.0,
+     "wonPerBox": 30566.0
+    },
+    {
+     "m": 6,
+     "p": 1,
+     "tons": 89.6,
+     "wonPerKg": 1356.0,
+     "wonPerBox": 13532.0
+    },
+    {
+     "m": 6,
+     "p": 2,
+     "tons": 67.0,
+     "wonPerKg": 418.0,
+     "wonPerBox": 4175.0
+    },
+    {
+     "m": 6,
+     "p": 3,
+     "tons": 107.9,
+     "wonPerKg": 659.0,
+     "wonPerBox": 6623.0
+    },
+    {
+     "m": 7,
+     "p": 1,
+     "tons": 105.2,
+     "wonPerKg": 698.0,
+     "wonPerBox": 7003.0
+    },
+    {
+     "m": 7,
+     "p": 2,
+     "tons": 56.5,
+     "wonPerKg": 619.0,
+     "wonPerBox": 6209.0
+    },
+    {
+     "m": 7,
+     "p": 3,
+     "tons": 66.9,
+     "wonPerKg": 476.0,
+     "wonPerBox": 4714.0
+    },
+    {
+     "m": 8,
+     "p": 1,
+     "tons": 55.6,
+     "wonPerKg": 782.0,
+     "wonPerBox": 7865.0
+    },
+    {
+     "m": 8,
+     "p": 2,
+     "tons": 114.7,
+     "wonPerKg": 727.0,
+     "wonPerBox": 7260.0
+    },
+    {
+     "m": 8,
+     "p": 3,
+     "tons": 85.2,
+     "wonPerKg": 868.0,
+     "wonPerBox": 8734.0
+    },
+    {
+     "m": 9,
+     "p": 1,
+     "tons": 88.3,
+     "wonPerKg": 2039.0,
+     "wonPerBox": 20426.0
+    },
+    {
+     "m": 9,
+     "p": 2,
+     "tons": 95.7,
+     "wonPerKg": 1479.0,
+     "wonPerBox": 14878.0
+    },
+    {
+     "m": 9,
+     "p": 3,
+     "tons": 105.8,
+     "wonPerKg": 672.0,
+     "wonPerBox": 6704.0
+    },
+    {
+     "m": 10,
+     "p": 1,
+     "tons": 71.7,
+     "wonPerKg": 893.0,
+     "wonPerBox": 8975.0
+    },
+    {
+     "m": 10,
+     "p": 2,
+     "tons": 63.5,
+     "wonPerKg": 1875.0,
+     "wonPerBox": 18848.0
+    },
+    {
+     "m": 10,
+     "p": 3,
+     "tons": 97.8,
+     "wonPerKg": 3593.0,
+     "wonPerBox": 35004.0
+    },
+    {
+     "m": 11,
+     "p": 1,
+     "tons": 63.7,
+     "wonPerKg": 3286.0,
+     "wonPerBox": 32071.0
+    },
+    {
+     "m": 11,
+     "p": 2,
+     "tons": 52.9,
+     "wonPerKg": 3657.0,
+     "wonPerBox": 36778.0
+    },
+    {
+     "m": 11,
+     "p": 3,
+     "tons": 59.2,
+     "wonPerKg": 1970.0,
+     "wonPerBox": 19778.0
+    },
+    {
+     "m": 12,
+     "p": 1,
+     "tons": 102.9,
+     "wonPerKg": 2120.0,
+     "wonPerBox": 21307.0
+    },
+    {
+     "m": 12,
+     "p": 2,
+     "tons": 93.3,
+     "wonPerKg": 1443.0,
+     "wonPerBox": 14486.0
+    },
+    {
+     "m": 12,
+     "p": 3,
+     "tons": 173.0,
+     "wonPerKg": 828.0,
+     "wonPerBox": 8306.0
+    }
+   ]
+  },
+  "2022": {
+   "monthly": [
+    {
+     "m": 1,
+     "tons": 140.1,
+     "wonPerKg": 1125.7,
+     "wonPerBox": 11291.7
+    },
+    {
+     "m": 2,
+     "tons": 134.4,
+     "wonPerKg": 1010.7,
+     "wonPerBox": 10124.0
+    },
+    {
+     "m": 3,
+     "tons": 129.0,
+     "wonPerKg": 1679.3,
+     "wonPerBox": 16811.3
+    },
+    {
+     "m": 4,
+     "tons": 123.5,
+     "wonPerKg": 999.3,
+     "wonPerBox": 10025.0
+    },
+    {
+     "m": 5,
+     "tons": 116.6,
+     "wonPerKg": 673.3,
+     "wonPerBox": 6760.7
+    },
+    {
+     "m": 6,
+     "tons": 121.7,
+     "wonPerKg": 805.3,
+     "wonPerBox": 8075.7
+    },
+    {
+     "m": 7,
+     "tons": 67.7,
+     "wonPerKg": 1973.7,
+     "wonPerBox": 19833.0
+    },
+    {
+     "m": 8,
+     "tons": 57.5,
+     "wonPerKg": 2360.0,
+     "wonPerBox": 23684.7
+    },
+    {
+     "m": 9,
+     "tons": 102.5,
+     "wonPerKg": 1418.3,
+     "wonPerBox": 14276.3
+    },
+    {
+     "m": 10,
+     "tons": 109.2,
+     "wonPerKg": 975.7,
+     "wonPerBox": 9779.3
+    },
+    {
+     "m": 11,
+     "tons": 104.4,
+     "wonPerKg": 613.7,
+     "wonPerBox": 6150.7
+    },
+    {
+     "m": 12,
+     "tons": 102.0,
+     "wonPerKg": 1626.3,
+     "wonPerBox": 16316.3
+    }
+   ],
+   "periods": [
+    {
+     "m": 1,
+     "p": 1,
+     "tons": 116.3,
+     "wonPerKg": 885.0,
+     "wonPerBox": 8874.0
+    },
+    {
+     "m": 1,
+     "p": 2,
+     "tons": 179.9,
+     "wonPerKg": 1201.0,
+     "wonPerBox": 12044.0
+    },
+    {
+     "m": 1,
+     "p": 3,
+     "tons": 124.1,
+     "wonPerKg": 1291.0,
+     "wonPerBox": 12957.0
+    },
+    {
+     "m": 2,
+     "p": 1,
+     "tons": 189.7,
+     "wonPerKg": 794.0,
+     "wonPerBox": 7955.0
+    },
+    {
+     "m": 2,
+     "p": 2,
+     "tons": 105.1,
+     "wonPerKg": 918.0,
+     "wonPerBox": 9205.0
+    },
+    {
+     "m": 2,
+     "p": 3,
+     "tons": 108.3,
+     "wonPerKg": 1320.0,
+     "wonPerBox": 13212.0
+    },
+    {
+     "m": 3,
+     "p": 1,
+     "tons": 184.8,
+     "wonPerKg": 1309.0,
+     "wonPerBox": 13129.0
+    },
+    {
+     "m": 3,
+     "p": 2,
+     "tons": 98.1,
+     "wonPerKg": 1226.0,
+     "wonPerBox": 12279.0
+    },
+    {
+     "m": 3,
+     "p": 3,
+     "tons": 104.2,
+     "wonPerKg": 2503.0,
+     "wonPerBox": 25026.0
+    },
+    {
+     "m": 4,
+     "p": 1,
+     "tons": 96.6,
+     "wonPerKg": 1564.0,
+     "wonPerBox": 15696.0
+    },
+    {
+     "m": 4,
+     "p": 2,
+     "tons": 86.5,
+     "wonPerKg": 841.0,
+     "wonPerBox": 8424.0
+    },
+    {
+     "m": 4,
+     "p": 3,
+     "tons": 187.4,
+     "wonPerKg": 593.0,
+     "wonPerBox": 5955.0
+    },
+    {
+     "m": 5,
+     "p": 1,
+     "tons": 99.6,
+     "wonPerKg": 973.0,
+     "wonPerBox": 9781.0
+    },
+    {
+     "m": 5,
+     "p": 2,
+     "tons": 146.2,
+     "wonPerKg": 541.0,
+     "wonPerBox": 5424.0
+    },
+    {
+     "m": 5,
+     "p": 3,
+     "tons": 104.1,
+     "wonPerKg": 506.0,
+     "wonPerBox": 5077.0
+    },
+    {
+     "m": 6,
+     "p": 1,
+     "tons": 159.8,
+     "wonPerKg": 528.0,
+     "wonPerBox": 5297.0
+    },
+    {
+     "m": 6,
+     "p": 2,
+     "tons": 86.8,
+     "wonPerKg": 704.0,
+     "wonPerBox": 7044.0
+    },
+    {
+     "m": 6,
+     "p": 3,
+     "tons": 118.5,
+     "wonPerKg": 1184.0,
+     "wonPerBox": 11886.0
+    },
+    {
+     "m": 7,
+     "p": 1,
+     "tons": 51.8,
+     "wonPerKg": 3524.0,
+     "wonPerBox": 35517.0
+    },
+    {
+     "m": 7,
+     "p": 2,
+     "tons": 55.2,
+     "wonPerKg": 1497.0,
+     "wonPerBox": 15010.0
+    },
+    {
+     "m": 7,
+     "p": 3,
+     "tons": 96.1,
+     "wonPerKg": 900.0,
+     "wonPerBox": 8972.0
+    },
+    {
+     "m": 8,
+     "p": 1,
+     "tons": 74.5,
+     "wonPerKg": 850.0,
+     "wonPerBox": 8491.0
+    },
+    {
+     "m": 8,
+     "p": 2,
+     "tons": 48.2,
+     "wonPerKg": 3020.0,
+     "wonPerBox": 30287.0
+    },
+    {
+     "m": 8,
+     "p": 3,
+     "tons": 49.9,
+     "wonPerKg": 3210.0,
+     "wonPerBox": 32276.0
+    },
+    {
+     "m": 9,
+     "p": 1,
+     "tons": 137.5,
+     "wonPerKg": 1880.0,
+     "wonPerBox": 18930.0
+    },
+    {
+     "m": 9,
+     "p": 2,
+     "tons": 80.7,
+     "wonPerKg": 1382.0,
+     "wonPerBox": 13926.0
+    },
+    {
+     "m": 9,
+     "p": 3,
+     "tons": 89.4,
+     "wonPerKg": 993.0,
+     "wonPerBox": 9973.0
+    },
+    {
+     "m": 10,
+     "p": 1,
+     "tons": 84.0,
+     "wonPerKg": 1043.0,
+     "wonPerBox": 10493.0
+    },
+    {
+     "m": 10,
+     "p": 2,
+     "tons": 154.0,
+     "wonPerKg": 956.0,
+     "wonPerBox": 9559.0
+    },
+    {
+     "m": 10,
+     "p": 3,
+     "tons": 89.5,
+     "wonPerKg": 928.0,
+     "wonPerBox": 9286.0
+    },
+    {
+     "m": 11,
+     "p": 1,
+     "tons": 136.9,
+     "wonPerKg": 688.0,
+     "wonPerBox": 6915.0
+    },
+    {
+     "m": 11,
+     "p": 2,
+     "tons": 90.5,
+     "wonPerKg": 531.0,
+     "wonPerBox": 5302.0
+    },
+    {
+     "m": 11,
+     "p": 3,
+     "tons": 85.9,
+     "wonPerKg": 622.0,
+     "wonPerBox": 6235.0
+    },
+    {
+     "m": 12,
+     "p": 1,
+     "tons": 119.3,
+     "wonPerKg": 1124.0,
+     "wonPerBox": 11297.0
+    },
+    {
+     "m": 12,
+     "p": 2,
+     "tons": 67.5,
+     "wonPerKg": 1649.0,
+     "wonPerBox": 16562.0
+    },
+    {
+     "m": 12,
+     "p": 3,
+     "tons": 119.1,
+     "wonPerKg": 2106.0,
+     "wonPerBox": 21090.0
+    }
+   ]
+  },
+  "2023": {
+   "monthly": [
+    {
+     "m": 1,
+     "tons": 112.6,
+     "wonPerKg": 2151.0,
+     "wonPerBox": 21510.0
+    },
+    {
+     "m": 2,
+     "tons": 105.7,
+     "wonPerKg": 3333.3,
+     "wonPerBox": 33318.3
+    },
+    {
+     "m": 3,
+     "tons": 101.7,
+     "wonPerKg": 2030.0,
+     "wonPerBox": 20296.7
+    },
+    {
+     "m": 4,
+     "tons": 109.7,
+     "wonPerKg": 878.0,
+     "wonPerBox": 8776.3
+    },
+    {
+     "m": 5,
+     "tons": 105.4,
+     "wonPerKg": 1144.0,
+     "wonPerBox": 11439.7
+    },
+    {
+     "m": 6,
+     "tons": 109.5,
+     "wonPerKg": 607.0,
+     "wonPerBox": 6083.3
+    },
+    {
+     "m": 7,
+     "tons": 59.5,
+     "wonPerKg": 1470.0,
+     "wonPerBox": 14648.3
+    },
+    {
+     "m": 8,
+     "tons": 86.8,
+     "wonPerKg": 1122.0,
+     "wonPerBox": 11217.3
+    },
+    {
+     "m": 9,
+     "tons": 79.8,
+     "wonPerKg": 1899.0,
+     "wonPerBox": 18985.0
+    },
+    {
+     "m": 10,
+     "tons": 87.8,
+     "wonPerKg": 2149.0,
+     "wonPerBox": 21357.3
+    },
+    {
+     "m": 11,
+     "tons": 114.8,
+     "wonPerKg": 1462.0,
+     "wonPerBox": 14625.7
+    },
+    {
+     "m": 12,
+     "tons": 91.0,
+     "wonPerKg": 1590.0,
+     "wonPerBox": 15901.3
+    }
+   ],
+   "periods": [
+    {
+     "m": 1,
+     "p": 1,
+     "tons": 79.3,
+     "wonPerKg": 2389.0,
+     "wonPerBox": 23929.0
+    },
+    {
+     "m": 1,
+     "p": 2,
+     "tons": 134.3,
+     "wonPerKg": 2381.0,
+     "wonPerBox": 23781.0
+    },
+    {
+     "m": 1,
+     "p": 3,
+     "tons": 124.3,
+     "wonPerKg": 1683.0,
+     "wonPerBox": 16820.0
+    },
+    {
+     "m": 2,
+     "p": 1,
+     "tons": 103.7,
+     "wonPerKg": 3138.0,
+     "wonPerBox": 31368.0
+    },
+    {
+     "m": 2,
+     "p": 2,
+     "tons": 71.4,
+     "wonPerKg": 4320.0,
+     "wonPerBox": 43180.0
+    },
+    {
+     "m": 2,
+     "p": 3,
+     "tons": 141.9,
+     "wonPerKg": 2542.0,
+     "wonPerBox": 25407.0
+    },
+    {
+     "m": 3,
+     "p": 1,
+     "tons": 117.9,
+     "wonPerKg": 2700.0,
+     "wonPerBox": 26997.0
+    },
+    {
+     "m": 3,
+     "p": 2,
+     "tons": 91.0,
+     "wonPerKg": 1654.0,
+     "wonPerBox": 16538.0
+    },
+    {
+     "m": 3,
+     "p": 3,
+     "tons": 96.1,
+     "wonPerKg": 1736.0,
+     "wonPerBox": 17355.0
+    },
+    {
+     "m": 4,
+     "p": 1,
+     "tons": 131.3,
+     "wonPerKg": 1092.0,
+     "wonPerBox": 10908.0
+    },
+    {
+     "m": 4,
+     "p": 2,
+     "tons": 131.4,
+     "wonPerKg": 681.0,
+     "wonPerBox": 6816.0
+    },
+    {
+     "m": 4,
+     "p": 3,
+     "tons": 66.4,
+     "wonPerKg": 861.0,
+     "wonPerBox": 8605.0
+    },
+    {
+     "m": 5,
+     "p": 1,
+     "tons": 97.4,
+     "wonPerKg": 1075.0,
+     "wonPerBox": 10750.0
+    },
+    {
+     "m": 5,
+     "p": 2,
+     "tons": 141.7,
+     "wonPerKg": 1335.0,
+     "wonPerBox": 13351.0
+    },
+    {
+     "m": 5,
+     "p": 3,
+     "tons": 77.2,
+     "wonPerKg": 1022.0,
+     "wonPerBox": 10218.0
+    },
+    {
+     "m": 6,
+     "p": 1,
+     "tons": 140.0,
+     "wonPerKg": 922.0,
+     "wonPerBox": 9264.0
+    },
+    {
+     "m": 6,
+     "p": 2,
+     "tons": 83.5,
+     "wonPerKg": 362.0,
+     "wonPerBox": 3614.0
+    },
+    {
+     "m": 6,
+     "p": 3,
+     "tons": 105.0,
+     "wonPerKg": 537.0,
+     "wonPerBox": 5372.0
+    },
+    {
+     "m": 7,
+     "p": 1,
+     "tons": 61.0,
+     "wonPerKg": 664.0,
+     "wonPerBox": 6636.0
+    },
+    {
+     "m": 7,
+     "p": 2,
+     "tons": 73.0,
+     "wonPerKg": 968.0,
+     "wonPerBox": 9656.0
+    },
+    {
+     "m": 7,
+     "p": 3,
+     "tons": 44.4,
+     "wonPerKg": 2778.0,
+     "wonPerBox": 27653.0
+    },
+    {
+     "m": 8,
+     "p": 1,
+     "tons": 139.8,
+     "wonPerKg": 1196.0,
+     "wonPerBox": 11955.0
+    },
+    {
+     "m": 8,
+     "p": 2,
+     "tons": 43.3,
+     "wonPerKg": 1077.0,
+     "wonPerBox": 10770.0
+    },
+    {
+     "m": 8,
+     "p": 3,
+     "tons": 77.3,
+     "wonPerKg": 1093.0,
+     "wonPerBox": 10927.0
+    },
+    {
+     "m": 9,
+     "p": 1,
+     "tons": 81.6,
+     "wonPerKg": 2192.0,
+     "wonPerBox": 21964.0
+    },
+    {
+     "m": 9,
+     "p": 2,
+     "tons": 82.6,
+     "wonPerKg": 1558.0,
+     "wonPerBox": 15584.0
+    },
+    {
+     "m": 9,
+     "p": 3,
+     "tons": 75.1,
+     "wonPerKg": 1947.0,
+     "wonPerBox": 19407.0
+    },
+    {
+     "m": 10,
+     "p": 1,
+     "tons": 62.4,
+     "wonPerKg": 2855.0,
+     "wonPerBox": 28451.0
+    },
+    {
+     "m": 10,
+     "p": 2,
+     "tons": 125.4,
+     "wonPerKg": 1530.0,
+     "wonPerBox": 15253.0
+    },
+    {
+     "m": 10,
+     "p": 3,
+     "tons": 75.5,
+     "wonPerKg": 2062.0,
+     "wonPerBox": 20368.0
+    },
+    {
+     "m": 11,
+     "p": 1,
+     "tons": 146.0,
+     "wonPerKg": 1089.0,
+     "wonPerBox": 10897.0
+    },
+    {
+     "m": 11,
+     "p": 2,
+     "tons": 67.9,
+     "wonPerKg": 1861.0,
+     "wonPerBox": 18611.0
+    },
+    {
+     "m": 11,
+     "p": 3,
+     "tons": 130.4,
+     "wonPerKg": 1436.0,
+     "wonPerBox": 14369.0
+    },
+    {
+     "m": 12,
+     "p": 1,
+     "tons": 72.6,
+     "wonPerKg": 1591.0,
+     "wonPerBox": 15910.0
+    },
+    {
+     "m": 12,
+     "p": 2,
+     "tons": 82.8,
+     "wonPerKg": 1282.0,
+     "wonPerBox": 12826.0
+    },
+    {
+     "m": 12,
+     "p": 3,
+     "tons": 117.7,
+     "wonPerKg": 1897.0,
+     "wonPerBox": 18968.0
+    }
+   ]
+  },
+  "2024": {
+   "monthly": [
+    {
+     "m": 1,
+     "tons": 97.3,
+     "wonPerKg": 2185.0,
+     "wonPerBox": 21856.7
+    },
+    {
+     "m": 2,
+     "tons": 97.5,
+     "wonPerKg": 3379.7,
+     "wonPerBox": 33773.0
+    },
+    {
+     "m": 3,
+     "tons": 96.8,
+     "wonPerKg": 3501.7,
+     "wonPerBox": 35005.7
+    },
+    {
+     "m": 4,
+     "tons": 103.9,
+     "wonPerKg": 1499.7,
+     "wonPerBox": 15000.0
+    },
+    {
+     "m": 5,
+     "tons": 114.8,
+     "wonPerKg": 662.3,
+     "wonPerBox": 6625.3
+    },
+    {
+     "m": 6,
+     "tons": 94.7,
+     "wonPerKg": 613.7,
+     "wonPerBox": 6136.3
+    },
+    {
+     "m": 7,
+     "tons": 70.1,
+     "wonPerKg": 834.3,
+     "wonPerBox": 8347.3
+    },
+    {
+     "m": 8,
+     "tons": 81.3,
+     "wonPerKg": 1322.0,
+     "wonPerBox": 13212.7
+    },
+    {
+     "m": 9,
+     "tons": 48.3,
+     "wonPerKg": 1966.7,
+     "wonPerBox": 19614.7
+    },
+    {
+     "m": 10,
+     "tons": 71.9,
+     "wonPerKg": 2224.0,
+     "wonPerBox": 22222.3
+    },
+    {
+     "m": 11,
+     "tons": 101.4,
+     "wonPerKg": 1586.7,
+     "wonPerBox": 15838.7
+    },
+    {
+     "m": 12,
+     "tons": 87.0,
+     "wonPerKg": 1728.0,
+     "wonPerBox": 17301.3
+    }
+   ],
+   "periods": [
+    {
+     "m": 1,
+     "p": 1,
+     "tons": 112.1,
+     "wonPerKg": 1416.0,
+     "wonPerBox": 14165.0
+    },
+    {
+     "m": 1,
+     "p": 2,
+     "tons": 130.3,
+     "wonPerKg": 1894.0,
+     "wonPerBox": 18942.0
+    },
+    {
+     "m": 1,
+     "p": 3,
+     "tons": 49.5,
+     "wonPerKg": 3245.0,
+     "wonPerBox": 32463.0
+    },
+    {
+     "m": 2,
+     "p": 1,
+     "tons": 145.6,
+     "wonPerKg": 2248.0,
+     "wonPerBox": 22444.0
+    },
+    {
+     "m": 2,
+     "p": 2,
+     "tons": 84.4,
+     "wonPerKg": 2012.0,
+     "wonPerBox": 20135.0
+    },
+    {
+     "m": 2,
+     "p": 3,
+     "tons": 62.6,
+     "wonPerKg": 5879.0,
+     "wonPerBox": 58740.0
+    },
+    {
+     "m": 3,
+     "p": 1,
+     "tons": 61.1,
+     "wonPerKg": 5564.0,
+     "wonPerBox": 55701.0
+    },
+    {
+     "m": 3,
+     "p": 2,
+     "tons": 81.9,
+     "wonPerKg": 2992.0,
+     "wonPerBox": 29826.0
+    },
+    {
+     "m": 3,
+     "p": 3,
+     "tons": 147.5,
+     "wonPerKg": 1949.0,
+     "wonPerBox": 19490.0
+    },
+    {
+     "m": 4,
+     "p": 1,
+     "tons": 92.7,
+     "wonPerKg": 2316.0,
+     "wonPerBox": 23161.0
+    },
+    {
+     "m": 4,
+     "p": 2,
+     "tons": 139.0,
+     "wonPerKg": 1076.0,
+     "wonPerBox": 10764.0
+    },
+    {
+     "m": 4,
+     "p": 3,
+     "tons": 80.0,
+     "wonPerKg": 1107.0,
+     "wonPerBox": 11075.0
+    },
+    {
+     "m": 5,
+     "p": 1,
+     "tons": 126.7,
+     "wonPerKg": 729.0,
+     "wonPerBox": 7289.0
+    },
+    {
+     "m": 5,
+     "p": 2,
+     "tons": 98.0,
+     "wonPerKg": 728.0,
+     "wonPerBox": 7285.0
+    },
+    {
+     "m": 5,
+     "p": 3,
+     "tons": 119.8,
+     "wonPerKg": 530.0,
+     "wonPerBox": 5302.0
+    },
+    {
+     "m": 6,
+     "p": 1,
+     "tons": 89.4,
+     "wonPerKg": 700.0,
+     "wonPerBox": 7004.0
+    },
+    {
+     "m": 6,
+     "p": 2,
+     "tons": 126.1,
+     "wonPerKg": 412.0,
+     "wonPerBox": 4116.0
+    },
+    {
+     "m": 6,
+     "p": 3,
+     "tons": 68.7,
+     "wonPerKg": 729.0,
+     "wonPerBox": 7289.0
+    },
+    {
+     "m": 7,
+     "p": 1,
+     "tons": 77.3,
+     "wonPerKg": 641.0,
+     "wonPerBox": 6412.0
+    },
+    {
+     "m": 7,
+     "p": 2,
+     "tons": 84.7,
+     "wonPerKg": 1068.0,
+     "wonPerBox": 10683.0
+    },
+    {
+     "m": 7,
+     "p": 3,
+     "tons": 48.2,
+     "wonPerKg": 794.0,
+     "wonPerBox": 7947.0
+    },
+    {
+     "m": 8,
+     "p": 1,
+     "tons": 65.6,
+     "wonPerKg": 2497.0,
+     "wonPerBox": 24944.0
+    },
+    {
+     "m": 8,
+     "p": 2,
+     "tons": 92.5,
+     "wonPerKg": 869.0,
+     "wonPerBox": 8693.0
+    },
+    {
+     "m": 8,
+     "p": 3,
+     "tons": 85.7,
+     "wonPerKg": 600.0,
+     "wonPerBox": 6001.0
+    },
+    {
+     "m": 9,
+     "p": 1,
+     "tons": 81.5,
+     "wonPerKg": 1596.0,
+     "wonPerBox": 15956.0
+    },
+    {
+     "m": 9,
+     "p": 2,
+     "tons": 20.8,
+     "wonPerKg": 623.0,
+     "wonPerBox": 6234.0
+    },
+    {
+     "m": 9,
+     "p": 3,
+     "tons": 42.6,
+     "wonPerKg": 3681.0,
+     "wonPerBox": 36654.0
+    },
+    {
+     "m": 10,
+     "p": 1,
+     "tons": 79.3,
+     "wonPerKg": 3108.0,
+     "wonPerBox": 31044.0
+    },
+    {
+     "m": 10,
+     "p": 2,
+     "tons": 83.8,
+     "wonPerKg": 1248.0,
+     "wonPerBox": 12480.0
+    },
+    {
+     "m": 10,
+     "p": 3,
+     "tons": 52.6,
+     "wonPerKg": 2316.0,
+     "wonPerBox": 23143.0
+    },
+    {
+     "m": 11,
+     "p": 1,
+     "tons": 80.5,
+     "wonPerKg": 2254.0,
+     "wonPerBox": 22540.0
+    },
+    {
+     "m": 11,
+     "p": 2,
+     "tons": 88.8,
+     "wonPerKg": 1334.0,
+     "wonPerBox": 13347.0
+    },
+    {
+     "m": 11,
+     "p": 3,
+     "tons": 135.0,
+     "wonPerKg": 1172.0,
+     "wonPerBox": 11629.0
+    },
+    {
+     "m": 12,
+     "p": 1,
+     "tons": 72.2,
+     "wonPerKg": 1365.0,
+     "wonPerBox": 13717.0
+    },
+    {
+     "m": 12,
+     "p": 2,
+     "tons": 108.6,
+     "wonPerKg": 1763.0,
+     "wonPerBox": 17629.0
+    },
+    {
+     "m": 12,
+     "p": 3,
+     "tons": 80.2,
+     "wonPerKg": 2056.0,
+     "wonPerBox": 20558.0
+    }
+   ]
+  },
+  "2025": {
+   "monthly": [
+    {
+     "m": 1,
+     "tons": 139.5,
+     "wonPerKg": 1433.7,
+     "wonPerBox": 14338.3
+    },
+    {
+     "m": 2,
+     "tons": 111.0,
+     "wonPerKg": 1626.7,
+     "wonPerBox": 16271.7
+    },
+    {
+     "m": 3,
+     "tons": 105.8,
+     "wonPerKg": 1789.3,
+     "wonPerBox": 17897.7
+    },
+    {
+     "m": 4,
+     "tons": 111.0,
+     "wonPerKg": 1002.0,
+     "wonPerBox": 10015.3
+    },
+    {
+     "m": 5,
+     "tons": 93.3,
+     "wonPerKg": 1463.0,
+     "wonPerBox": 14625.3
+    },
+    {
+     "m": 6,
+     "tons": 73.4,
+     "wonPerKg": 951.3,
+     "wonPerBox": 9504.3
+    },
+    {
+     "m": 7,
+     "tons": 67.9,
+     "wonPerKg": 943.3,
+     "wonPerBox": 9430.3
+    },
+    {
+     "m": 8,
+     "tons": 65.7,
+     "wonPerKg": 1516.3,
+     "wonPerBox": 15151.3
+    },
+    {
+     "m": 9,
+     "tons": 90.7,
+     "wonPerKg": 1804.0,
+     "wonPerBox": 18004.3
+    },
+    {
+     "m": 10,
+     "tons": 66.9,
+     "wonPerKg": 1459.0,
+     "wonPerBox": 14570.3
+    },
+    {
+     "m": 11,
+     "tons": 93.1,
+     "wonPerKg": 1701.0,
+     "wonPerBox": 16992.7
+    },
+    {
+     "m": 12,
+     "tons": 91.9,
+     "wonPerKg": 1860.3,
+     "wonPerBox": 18612.7
+    }
+   ],
+   "periods": [
+    {
+     "m": 1,
+     "p": 1,
+     "tons": 151.1,
+     "wonPerKg": 1403.0,
+     "wonPerBox": 14036.0
+    },
+    {
+     "m": 1,
+     "p": 2,
+     "tons": 96.6,
+     "wonPerKg": 1970.0,
+     "wonPerBox": 19694.0
+    },
+    {
+     "m": 1,
+     "p": 3,
+     "tons": 170.8,
+     "wonPerKg": 928.0,
+     "wonPerBox": 9285.0
+    },
+    {
+     "m": 2,
+     "p": 1,
+     "tons": 105.1,
+     "wonPerKg": 1306.0,
+     "wonPerBox": 13071.0
+    },
+    {
+     "m": 2,
+     "p": 2,
+     "tons": 142.4,
+     "wonPerKg": 1497.0,
+     "wonPerBox": 14975.0
+    },
+    {
+     "m": 2,
+     "p": 3,
+     "tons": 85.5,
+     "wonPerKg": 2077.0,
+     "wonPerBox": 20769.0
+    },
+    {
+     "m": 3,
+     "p": 1,
+     "tons": 44.6,
+     "wonPerKg": 2340.0,
+     "wonPerBox": 23413.0
+    },
+    {
+     "m": 3,
+     "p": 2,
+     "tons": 160.6,
+     "wonPerKg": 1603.0,
+     "wonPerBox": 16031.0
+    },
+    {
+     "m": 3,
+     "p": 3,
+     "tons": 112.3,
+     "wonPerKg": 1425.0,
+     "wonPerBox": 14249.0
+    },
+    {
+     "m": 4,
+     "p": 1,
+     "tons": 174.9,
+     "wonPerKg": 976.0,
+     "wonPerBox": 9758.0
+    },
+    {
+     "m": 4,
+     "p": 2,
+     "tons": 90.1,
+     "wonPerKg": 972.0,
+     "wonPerBox": 9713.0
+    },
+    {
+     "m": 4,
+     "p": 3,
+     "tons": 68.1,
+     "wonPerKg": 1058.0,
+     "wonPerBox": 10575.0
+    },
+    {
+     "m": 5,
+     "p": 1,
+     "tons": 108.9,
+     "wonPerKg": 903.0,
+     "wonPerBox": 9011.0
+    },
+    {
+     "m": 5,
+     "p": 2,
+     "tons": 84.0,
+     "wonPerKg": 1503.0,
+     "wonPerBox": 15031.0
+    },
+    {
+     "m": 5,
+     "p": 3,
+     "tons": 86.9,
+     "wonPerKg": 1983.0,
+     "wonPerBox": 19834.0
+    },
+    {
+     "m": 6,
+     "p": 1,
+     "tons": 73.1,
+     "wonPerKg": 1326.0,
+     "wonPerBox": 13233.0
+    },
+    {
+     "m": 6,
+     "p": 2,
+     "tons": 136.0,
+     "wonPerKg": 700.0,
+     "wonPerBox": 6989.0
+    },
+    {
+     "m": 6,
+     "p": 3,
+     "tons": 11.0,
+     "wonPerKg": 828.0,
+     "wonPerBox": 8291.0
+    },
+    {
+     "m": 7,
+     "p": 1,
+     "tons": 72.3,
+     "wonPerKg": 808.0,
+     "wonPerBox": 8075.0
+    },
+    {
+     "m": 7,
+     "p": 2,
+     "tons": 64.5,
+     "wonPerKg": 1349.0,
+     "wonPerBox": 13493.0
+    },
+    {
+     "m": 7,
+     "p": 3,
+     "tons": 66.9,
+     "wonPerKg": 673.0,
+     "wonPerBox": 6723.0
+    },
+    {
+     "m": 8,
+     "p": 1,
+     "tons": 72.1,
+     "wonPerKg": 894.0,
+     "wonPerBox": 8938.0
+    },
+    {
+     "m": 8,
+     "p": 2,
+     "tons": 56.5,
+     "wonPerKg": 1467.0,
+     "wonPerBox": 14654.0
+    },
+    {
+     "m": 8,
+     "p": 3,
+     "tons": 68.5,
+     "wonPerKg": 2188.0,
+     "wonPerBox": 21862.0
+    },
+    {
+     "m": 9,
+     "p": 1,
+     "tons": 69.9,
+     "wonPerKg": 1864.0,
+     "wonPerBox": 18591.0
+    },
+    {
+     "m": 9,
+     "p": 2,
+     "tons": 106.8,
+     "wonPerKg": 1675.0,
+     "wonPerBox": 16728.0
+    },
+    {
+     "m": 9,
+     "p": 3,
+     "tons": 95.3,
+     "wonPerKg": 1873.0,
+     "wonPerBox": 18694.0
+    },
+    {
+     "m": 10,
+     "p": 1,
+     "tons": 30.9,
+     "wonPerKg": 818.0,
+     "wonPerBox": 8181.0
+    },
+    {
+     "m": 10,
+     "p": 2,
+     "tons": 59.9,
+     "wonPerKg": 1197.0,
+     "wonPerBox": 11956.0
+    },
+    {
+     "m": 10,
+     "p": 3,
+     "tons": 110.0,
+     "wonPerKg": 2362.0,
+     "wonPerBox": 23574.0
+    },
+    {
+     "m": 11,
+     "p": 1,
+     "tons": 85.6,
+     "wonPerKg": 2166.0,
+     "wonPerBox": 21633.0
+    },
+    {
+     "m": 11,
+     "p": 2,
+     "tons": 122.6,
+     "wonPerKg": 1525.0,
+     "wonPerBox": 15243.0
+    },
+    {
+     "m": 11,
+     "p": 3,
+     "tons": 71.2,
+     "wonPerKg": 1412.0,
+     "wonPerBox": 14102.0
+    },
+    {
+     "m": 12,
+     "p": 1,
+     "tons": 70.8,
+     "wonPerKg": 1793.0,
+     "wonPerBox": 17932.0
+    },
+    {
+     "m": 12,
+     "p": 2,
+     "tons": 143.0,
+     "wonPerKg": 1886.0,
+     "wonPerBox": 18885.0
+    },
+    {
+     "m": 12,
+     "p": 3,
+     "tons": 62.0,
+     "wonPerKg": 1902.0,
+     "wonPerBox": 19021.0
+    }
+   ]
+  },
+  "2026": {
+   "monthly": [
+    {
+     "m": 1,
+     "tons": 115.2,
+     "wonPerKg": 1522.0,
+     "wonPerBox": 15223.7
+    },
+    {
+     "m": 2,
+     "tons": 93.9,
+     "wonPerKg": 1398.0,
+     "wonPerBox": 13972.0
+    },
+    {
+     "m": 3,
+     "tons": 109.0,
+     "wonPerKg": 1791.5,
+     "wonPerBox": 17912.5
+    },
+    {
+     "m": 4,
+     "tons": 152.8,
+     "wonPerKg": null,
+     "wonPerBox": null
+    },
+    {
+     "m": 5,
+     "tons": 88.0,
+     "wonPerKg": 668.5,
+     "wonPerBox": 6684.5
+    },
+    {
+     "m": 6,
+     "tons": 105.3,
+     "wonPerKg": 687.7,
+     "wonPerBox": 6862.3
+    },
+    {
+     "m": 7,
+     "tons": 217.3,
+     "wonPerKg": 859.0,
+     "wonPerBox": 8578.3
+    },
+    {
+     "m": 8,
+     "tons": 131.0,
+     "wonPerKg": 1519.7,
+     "wonPerBox": 15144.3
+    },
+    {
+     "m": 9,
+     "tons": 93.8,
+     "wonPerKg": 2029.0,
+     "wonPerBox": 20276.3
+    },
+    {
+     "m": 10,
+     "tons": 90.2,
+     "wonPerKg": 600.3,
+     "wonPerBox": 6001.0
+    },
+    {
+     "m": 11,
+     "tons": 87.3,
+     "wonPerKg": 2399.3,
+     "wonPerBox": 23994.7
+    },
+    {
+     "m": 12,
+     "tons": null,
+     "wonPerKg": null,
+     "wonPerBox": null
+    }
+   ],
+   "periods": [
+    {
+     "m": 1,
+     "p": 1,
+     "tons": 166.4,
+     "wonPerKg": 1651.0,
+     "wonPerBox": 16511.0
+    },
+    {
+     "m": 1,
+     "p": 2,
+     "tons": 38.2,
+     "wonPerKg": 1359.0,
+     "wonPerBox": 13595.0
+    },
+    {
+     "m": 1,
+     "p": 3,
+     "tons": 140.9,
+     "wonPerKg": 1556.0,
+     "wonPerBox": 15565.0
+    },
+    {
+     "m": 2,
+     "p": 1,
+     "tons": 78.2,
+     "wonPerKg": 2192.0,
+     "wonPerBox": 21892.0
+    },
+    {
+     "m": 2,
+     "p": 2,
+     "tons": 95.7,
+     "wonPerKg": 919.0,
+     "wonPerBox": 9188.0
+    },
+    {
+     "m": 2,
+     "p": 3,
+     "tons": 107.8,
+     "wonPerKg": 1083.0,
+     "wonPerBox": 10836.0
+    },
+    {
+     "m": 3,
+     "p": 1,
+     "tons": 68.1,
+     "wonPerKg": 2052.0,
+     "wonPerBox": 20523.0
+    },
+    {
+     "m": 3,
+     "p": 2,
+     "tons": 156.1,
+     "wonPerKg": 1531.0,
+     "wonPerBox": 15302.0
+    },
+    {
+     "m": 3,
+     "p": 3,
+     "tons": 102.8,
+     "wonPerKg": null,
+     "wonPerBox": null
+    },
+    {
+     "m": 4,
+     "p": 1,
+     "tons": 178.5,
+     "wonPerKg": null,
+     "wonPerBox": null
+    },
+    {
+     "m": 4,
+     "p": 2,
+     "tons": 119.0,
+     "wonPerKg": null,
+     "wonPerBox": null
+    },
+    {
+     "m": 4,
+     "p": 3,
+     "tons": 161.0,
+     "wonPerKg": null,
+     "wonPerBox": null
+    },
+    {
+     "m": 5,
+     "p": 1,
+     "tons": 87.9,
+     "wonPerKg": null,
+     "wonPerBox": null
+    },
+    {
+     "m": 5,
+     "p": 2,
+     "tons": 79.1,
+     "wonPerKg": 496.0,
+     "wonPerBox": 4960.0
+    },
+    {
+     "m": 5,
+     "p": 3,
+     "tons": 97.0,
+     "wonPerKg": 841.0,
+     "wonPerBox": 8409.0
+    },
+    {
+     "m": 6,
+     "p": 1,
+     "tons": 104.5,
+     "wonPerKg": 830.0,
+     "wonPerBox": 8276.0
+    },
+    {
+     "m": 6,
+     "p": 2,
+     "tons": 138.1,
+     "wonPerKg": 487.0,
+     "wonPerBox": 4856.0
+    },
+    {
+     "m": 6,
+     "p": 3,
+     "tons": 73.3,
+     "wonPerKg": 746.0,
+     "wonPerBox": 7455.0
+    },
+    {
+     "m": 7,
+     "p": 1,
+     "tons": 262.2,
+     "wonPerKg": 586.0,
+     "wonPerBox": 5855.0
+    },
+    {
+     "m": 7,
+     "p": 2,
+     "tons": 149.7,
+     "wonPerKg": 595.0,
+     "wonPerBox": 5950.0
+    },
+    {
+     "m": 7,
+     "p": 3,
+     "tons": 240.1,
+     "wonPerKg": 1396.0,
+     "wonPerBox": 13930.0
+    },
+    {
+     "m": 8,
+     "p": 1,
+     "tons": 106.1,
+     "wonPerKg": 2351.0,
+     "wonPerBox": 23356.0
+    },
+    {
+     "m": 8,
+     "p": 2,
+     "tons": 230.8,
+     "wonPerKg": 1114.0,
+     "wonPerBox": 11129.0
+    },
+    {
+     "m": 8,
+     "p": 3,
+     "tons": 56.2,
+     "wonPerKg": 1094.0,
+     "wonPerBox": 10948.0
+    },
+    {
+     "m": 9,
+     "p": 1,
+     "tons": 91.1,
+     "wonPerKg": 2567.0,
+     "wonPerBox": 25677.0
+    },
+    {
+     "m": 9,
+     "p": 2,
+     "tons": 97.9,
+     "wonPerKg": 2844.0,
+     "wonPerBox": 28406.0
+    },
+    {
+     "m": 9,
+     "p": 3,
+     "tons": 92.4,
+     "wonPerKg": 676.0,
+     "wonPerBox": 6746.0
+    },
+    {
+     "m": 10,
+     "p": 1,
+     "tons": 88.3,
+     "wonPerKg": 561.0,
+     "wonPerBox": 5614.0
+    },
+    {
+     "m": 10,
+     "p": 2,
+     "tons": 82.0,
+     "wonPerKg": 375.0,
+     "wonPerBox": 3747.0
+    },
+    {
+     "m": 10,
+     "p": 3,
+     "tons": 100.4,
+     "wonPerKg": 865.0,
+     "wonPerBox": 8642.0
+    },
+    {
+     "m": 11,
+     "p": 1,
+     "tons": 62.1,
+     "wonPerKg": 1834.0,
+     "wonPerBox": 18319.0
+    },
+    {
+     "m": 11,
+     "p": 2,
+     "tons": 128.7,
+     "wonPerKg": 2106.0,
+     "wonPerBox": 21024.0
+    },
+    {
+     "m": 11,
+     "p": 3,
+     "tons": 71.0,
+     "wonPerKg": 3258.0,
+     "wonPerBox": 32641.0
+    },
+    {
+     "m": 12,
+     "p": 1,
+     "tons": null,
+     "wonPerKg": null,
+     "wonPerBox": null
+    },
+    {
+     "m": 12,
+     "p": 2,
+     "tons": null,
+     "wonPerKg": null,
+     "wonPerBox": null
+    },
+    {
+     "m": 12,
+     "p": 3,
+     "tons": null,
+     "wonPerKg": null,
+     "wonPerBox": null
+    }
+   ]
+  }
+ },
+ "normal2021_2025": {
+  "monthly": [
+   {
+    "m": 1,
+    "tons": 120.4,
+    "wonPerKg": 1775.0
+   },
+   {
+    "m": 2,
+    "tons": 115.4,
+    "wonPerKg": 2179.0
+   },
+   {
+    "m": 3,
+    "tons": 109.4,
+    "wonPerKg": 2233.0
+   },
+   {
+    "m": 4,
+    "tons": 113.1,
+    "wonPerKg": 1043.0
+   },
+   {
+    "m": 5,
+    "tons": 107.4,
+    "wonPerKg": 1127.0
+   },
+   {
+    "m": 6,
+    "tons": 97.5,
+    "wonPerKg": 758.0
+   },
+   {
+    "m": 7,
+    "tons": 68.3,
+    "wonPerKg": 1164.0
+   },
+   {
+    "m": 8,
+    "tons": 75.3,
+    "wonPerKg": 1423.0
+   },
+   {
+    "m": 9,
+    "tons": 83.6,
+    "wonPerKg": 1697.0
+   },
+   {
+    "m": 10,
+    "tons": 82.7,
+    "wonPerKg": 1786.0
+   },
+   {
+    "m": 11,
+    "tons": 94.5,
+    "wonPerKg": 1667.0
+   },
+   {
+    "m": 12,
+    "tons": 99.0,
+    "wonPerKg": 1654.0
+   }
+  ],
+  "periods": [
+   {
+    "m": 1,
+    "p": 1,
+    "tons": 110.7,
+    "wonPerKg": 1437.0
+   },
+   {
+    "m": 1,
+    "p": 2,
+    "tons": 126.7,
+    "wonPerKg": 1971.0
+   },
+   {
+    "m": 1,
+    "p": 3,
+    "tons": 123.9,
+    "wonPerKg": 1916.0
+   },
+   {
+    "m": 2,
+    "p": 1,
+    "tons": 130.0,
+    "wonPerKg": 2028.0
+   },
+   {
+    "m": 2,
+    "p": 2,
+    "tons": 115.6,
+    "wonPerKg": 1918.0
+   },
+   {
+    "m": 2,
+    "p": 3,
+    "tons": 100.7,
+    "wonPerKg": 2591.0
+   },
+   {
+    "m": 3,
+    "p": 1,
+    "tons": 100.9,
+    "wonPerKg": 2903.0
+   },
+   {
+    "m": 3,
+    "p": 2,
+    "tons": 119.2,
+    "wonPerKg": 1919.0
+   },
+   {
+    "m": 3,
+    "p": 3,
+    "tons": 108.1,
+    "wonPerKg": 1875.0
+   },
+   {
+    "m": 4,
+    "p": 1,
+    "tons": 136.1,
+    "wonPerKg": 1386.0
+   },
+   {
+    "m": 4,
+    "p": 2,
+    "tons": 103.9,
+    "wonPerKg": 909.0
+   },
+   {
+    "m": 4,
+    "p": 3,
+    "tons": 99.2,
+    "wonPerKg": 834.0
+   },
+   {
+    "m": 5,
+    "p": 1,
+    "tons": 105.8,
+    "wonPerKg": 932.0
+   },
+   {
+    "m": 5,
+    "p": 2,
+    "tons": 123.4,
+    "wonPerKg": 1026.0
+   },
+   {
+    "m": 5,
+    "p": 3,
+    "tons": 93.0,
+    "wonPerKg": 1422.0
+   },
+   {
+    "m": 6,
+    "p": 1,
+    "tons": 110.4,
+    "wonPerKg": 966.0
+   },
+   {
+    "m": 6,
+    "p": 2,
+    "tons": 99.9,
+    "wonPerKg": 519.0
+   },
+   {
+    "m": 6,
+    "p": 3,
+    "tons": 82.2,
+    "wonPerKg": 787.0
+   },
+   {
+    "m": 7,
+    "p": 1,
+    "tons": 73.5,
+    "wonPerKg": 1267.0
+   },
+   {
+    "m": 7,
+    "p": 2,
+    "tons": 66.8,
+    "wonPerKg": 1100.0
+   },
+   {
+    "m": 7,
+    "p": 3,
+    "tons": 64.5,
+    "wonPerKg": 1124.0
+   },
+   {
+    "m": 8,
+    "p": 1,
+    "tons": 81.5,
+    "wonPerKg": 1244.0
+   },
+   {
+    "m": 8,
+    "p": 2,
+    "tons": 71.0,
+    "wonPerKg": 1432.0
+   },
+   {
+    "m": 8,
+    "p": 3,
+    "tons": 73.3,
+    "wonPerKg": 1592.0
+   },
+   {
+    "m": 9,
+    "p": 1,
+    "tons": 91.8,
+    "wonPerKg": 1914.0
+   },
+   {
+    "m": 9,
+    "p": 2,
+    "tons": 77.3,
+    "wonPerKg": 1343.0
+   },
+   {
+    "m": 9,
+    "p": 3,
+    "tons": 81.6,
+    "wonPerKg": 1833.0
+   },
+   {
+    "m": 10,
+    "p": 1,
+    "tons": 65.7,
+    "wonPerKg": 1743.0
+   },
+   {
+    "m": 10,
+    "p": 2,
+    "tons": 97.3,
+    "wonPerKg": 1361.0
+   },
+   {
+    "m": 10,
+    "p": 3,
+    "tons": 85.1,
+    "wonPerKg": 2252.0
+   },
+   {
+    "m": 11,
+    "p": 1,
+    "tons": 102.5,
+    "wonPerKg": 1897.0
+   },
+   {
+    "m": 11,
+    "p": 2,
+    "tons": 84.5,
+    "wonPerKg": 1782.0
+   },
+   {
+    "m": 11,
+    "p": 3,
+    "tons": 96.3,
+    "wonPerKg": 1322.0
+   },
+   {
+    "m": 12,
+    "p": 1,
+    "tons": 87.6,
+    "wonPerKg": 1599.0
+   },
+   {
+    "m": 12,
+    "p": 2,
+    "tons": 99.0,
+    "wonPerKg": 1605.0
+   },
+   {
+    "m": 12,
+    "p": 3,
+    "tons": 110.4,
+    "wonPerKg": 1758.0
+   }
+  ]
+ },
+ "daily": [
+  {
+   "date": "2021-01-05",
+   "tons": 94.5,
+   "wonPerKg": 1094.0,
+   "wonPerBox": 10970.0,
+   "rows": 281,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-01-15",
+   "tons": 92.2,
+   "wonPerKg": 2410.0,
+   "wonPerBox": 24106.0,
+   "rows": 267,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-01-25",
+   "tons": 151.0,
+   "wonPerKg": 2434.0,
+   "wonPerBox": 24443.0,
+   "rows": 388,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-02-05",
+   "tons": 105.7,
+   "wonPerKg": 2654.0,
+   "wonPerBox": 26499.0,
+   "rows": 338,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-02-15",
+   "tons": 174.8,
+   "wonPerKg": 841.0,
+   "wonPerBox": 8377.0,
+   "rows": 259,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-02-25",
+   "tons": 105.0,
+   "wonPerKg": 1137.0,
+   "wonPerBox": 11411.0,
+   "rows": 305,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-03-05",
+   "tons": 95.9,
+   "wonPerKg": 2602.0,
+   "wonPerBox": 25582.0,
+   "rows": 314,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-03-15",
+   "tons": 164.3,
+   "wonPerKg": 2122.0,
+   "wonPerBox": 21275.0,
+   "rows": 412,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-03-25",
+   "tons": 80.2,
+   "wonPerKg": 1764.0,
+   "wonPerBox": 17683.0,
+   "rows": 289,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-04-05",
+   "tons": 185.0,
+   "wonPerKg": 983.0,
+   "wonPerBox": 9869.0,
+   "rows": 397,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-04-15",
+   "tons": 72.7,
+   "wonPerKg": 976.0,
+   "wonPerBox": 9504.0,
+   "rows": 302,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-04-26",
+   "tons": 94.0,
+   "wonPerKg": 549.0,
+   "wonPerBox": 5487.0,
+   "rows": 174,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-05-05",
+   "tons": 96.6,
+   "wonPerKg": 978.0,
+   "wonPerBox": 9506.0,
+   "rows": 297,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-05-17",
+   "tons": 147.0,
+   "wonPerKg": 1025.0,
+   "wonPerBox": 10268.0,
+   "rows": 405,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-05-25",
+   "tons": 77.0,
+   "wonPerKg": 3069.0,
+   "wonPerBox": 30566.0,
+   "rows": 320,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-06-07",
+   "tons": 89.6,
+   "wonPerKg": 1356.0,
+   "wonPerBox": 13532.0,
+   "rows": 247,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-06-15",
+   "tons": 67.0,
+   "wonPerKg": 418.0,
+   "wonPerBox": 4175.0,
+   "rows": 171,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-06-25",
+   "tons": 107.9,
+   "wonPerKg": 659.0,
+   "wonPerBox": 6623.0,
+   "rows": 319,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-07-05",
+   "tons": 105.2,
+   "wonPerKg": 698.0,
+   "wonPerBox": 7003.0,
+   "rows": 290,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-07-15",
+   "tons": 56.5,
+   "wonPerKg": 619.0,
+   "wonPerBox": 6209.0,
+   "rows": 161,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-07-26",
+   "tons": 66.9,
+   "wonPerKg": 476.0,
+   "wonPerBox": 4714.0,
+   "rows": 200,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-08-05",
+   "tons": 55.6,
+   "wonPerKg": 782.0,
+   "wonPerBox": 7865.0,
+   "rows": 183,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-08-16",
+   "tons": 114.7,
+   "wonPerKg": 727.0,
+   "wonPerBox": 7260.0,
+   "rows": 328,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-08-25",
+   "tons": 85.2,
+   "wonPerKg": 868.0,
+   "wonPerBox": 8734.0,
+   "rows": 294,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-09-06",
+   "tons": 88.3,
+   "wonPerKg": 2039.0,
+   "wonPerBox": 20426.0,
+   "rows": 352,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-09-15",
+   "tons": 95.7,
+   "wonPerKg": 1479.0,
+   "wonPerBox": 14878.0,
+   "rows": 410,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-09-27",
+   "tons": 105.8,
+   "wonPerKg": 672.0,
+   "wonPerBox": 6704.0,
+   "rows": 397,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-10-05",
+   "tons": 71.7,
+   "wonPerKg": 893.0,
+   "wonPerBox": 8975.0,
+   "rows": 323,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-10-15",
+   "tons": 63.5,
+   "wonPerKg": 1875.0,
+   "wonPerBox": 18848.0,
+   "rows": 362,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-10-25",
+   "tons": 97.8,
+   "wonPerKg": 3593.0,
+   "wonPerBox": 35004.0,
+   "rows": 396,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-11-05",
+   "tons": 63.7,
+   "wonPerKg": 3286.0,
+   "wonPerBox": 32071.0,
+   "rows": 371,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-11-15",
+   "tons": 52.9,
+   "wonPerKg": 3657.0,
+   "wonPerBox": 36778.0,
+   "rows": 226,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-11-25",
+   "tons": 59.2,
+   "wonPerKg": 1970.0,
+   "wonPerBox": 19778.0,
+   "rows": 307,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-12-06",
+   "tons": 102.9,
+   "wonPerKg": 2120.0,
+   "wonPerBox": 21307.0,
+   "rows": 358,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-12-15",
+   "tons": 93.3,
+   "wonPerKg": 1443.0,
+   "wonPerBox": 14486.0,
+   "rows": 353,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2021-12-27",
+   "tons": 173.0,
+   "wonPerKg": 828.0,
+   "wonPerBox": 8306.0,
+   "rows": 387,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-01-05",
+   "tons": 116.3,
+   "wonPerKg": 885.0,
+   "wonPerBox": 8874.0,
+   "rows": 317,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-01-17",
+   "tons": 179.9,
+   "wonPerKg": 1201.0,
+   "wonPerBox": 12044.0,
+   "rows": 374,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-01-25",
+   "tons": 124.1,
+   "wonPerKg": 1291.0,
+   "wonPerBox": 12957.0,
+   "rows": 274,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-02-07",
+   "tons": 189.7,
+   "wonPerKg": 794.0,
+   "wonPerBox": 7955.0,
+   "rows": 398,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-02-15",
+   "tons": 105.1,
+   "wonPerKg": 918.0,
+   "wonPerBox": 9205.0,
+   "rows": 274,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-02-25",
+   "tons": 108.3,
+   "wonPerKg": 1320.0,
+   "wonPerBox": 13212.0,
+   "rows": 299,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-03-07",
+   "tons": 184.8,
+   "wonPerKg": 1309.0,
+   "wonPerBox": 13129.0,
+   "rows": 380,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-03-15",
+   "tons": 98.1,
+   "wonPerKg": 1226.0,
+   "wonPerBox": 12279.0,
+   "rows": 268,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-03-25",
+   "tons": 104.2,
+   "wonPerKg": 2503.0,
+   "wonPerBox": 25026.0,
+   "rows": 313,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-04-05",
+   "tons": 96.6,
+   "wonPerKg": 1564.0,
+   "wonPerBox": 15696.0,
+   "rows": 243,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-04-15",
+   "tons": 86.5,
+   "wonPerKg": 841.0,
+   "wonPerBox": 8424.0,
+   "rows": 285,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-04-25",
+   "tons": 187.4,
+   "wonPerKg": 593.0,
+   "wonPerBox": 5955.0,
+   "rows": 378,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-05-05",
+   "tons": 99.6,
+   "wonPerKg": 973.0,
+   "wonPerBox": 9781.0,
+   "rows": 325,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-05-16",
+   "tons": 146.2,
+   "wonPerKg": 541.0,
+   "wonPerBox": 5424.0,
+   "rows": 324,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-05-25",
+   "tons": 104.1,
+   "wonPerKg": 506.0,
+   "wonPerBox": 5077.0,
+   "rows": 313,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-06-06",
+   "tons": 159.8,
+   "wonPerKg": 528.0,
+   "wonPerBox": 5297.0,
+   "rows": 331,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-06-15",
+   "tons": 86.8,
+   "wonPerKg": 704.0,
+   "wonPerBox": 7044.0,
+   "rows": 267,
+   "unknownKgShare": 0.001
+  },
+  {
+   "date": "2022-06-27",
+   "tons": 118.5,
+   "wonPerKg": 1184.0,
+   "wonPerBox": 11886.0,
+   "rows": 316,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-07-05",
+   "tons": 51.8,
+   "wonPerKg": 3524.0,
+   "wonPerBox": 35517.0,
+   "rows": 296,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-07-15",
+   "tons": 55.2,
+   "wonPerKg": 1497.0,
+   "wonPerBox": 15010.0,
+   "rows": 308,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-07-25",
+   "tons": 96.1,
+   "wonPerKg": 900.0,
+   "wonPerBox": 8972.0,
+   "rows": 342,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-08-05",
+   "tons": 74.5,
+   "wonPerKg": 850.0,
+   "wonPerBox": 8491.0,
+   "rows": 313,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-08-15",
+   "tons": 48.2,
+   "wonPerKg": 3020.0,
+   "wonPerBox": 30287.0,
+   "rows": 285,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-08-25",
+   "tons": 49.9,
+   "wonPerKg": 3210.0,
+   "wonPerBox": 32276.0,
+   "rows": 327,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-09-05",
+   "tons": 137.5,
+   "wonPerKg": 1880.0,
+   "wonPerBox": 18930.0,
+   "rows": 443,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-09-15",
+   "tons": 80.7,
+   "wonPerKg": 1382.0,
+   "wonPerBox": 13926.0,
+   "rows": 340,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-09-26",
+   "tons": 89.4,
+   "wonPerKg": 993.0,
+   "wonPerBox": 9973.0,
+   "rows": 405,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-10-05",
+   "tons": 84.0,
+   "wonPerKg": 1043.0,
+   "wonPerBox": 10493.0,
+   "rows": 444,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-10-17",
+   "tons": 154.0,
+   "wonPerKg": 956.0,
+   "wonPerBox": 9559.0,
+   "rows": 581,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-10-25",
+   "tons": 89.5,
+   "wonPerKg": 928.0,
+   "wonPerBox": 9286.0,
+   "rows": 388,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-11-07",
+   "tons": 136.9,
+   "wonPerKg": 688.0,
+   "wonPerBox": 6915.0,
+   "rows": 424,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-11-15",
+   "tons": 90.5,
+   "wonPerKg": 531.0,
+   "wonPerBox": 5302.0,
+   "rows": 324,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-11-25",
+   "tons": 85.9,
+   "wonPerKg": 622.0,
+   "wonPerBox": 6235.0,
+   "rows": 311,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-12-05",
+   "tons": 119.3,
+   "wonPerKg": 1124.0,
+   "wonPerBox": 11297.0,
+   "rows": 365,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-12-15",
+   "tons": 67.5,
+   "wonPerKg": 1649.0,
+   "wonPerBox": 16562.0,
+   "rows": 257,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2022-12-26",
+   "tons": 119.1,
+   "wonPerKg": 2106.0,
+   "wonPerBox": 21090.0,
+   "rows": 316,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-01-05",
+   "tons": 79.3,
+   "wonPerKg": 2389.0,
+   "wonPerBox": 23929.0,
+   "rows": 264,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-01-16",
+   "tons": 134.3,
+   "wonPerKg": 2381.0,
+   "wonPerBox": 23781.0,
+   "rows": 326,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-01-25",
+   "tons": 124.3,
+   "wonPerKg": 1683.0,
+   "wonPerBox": 16820.0,
+   "rows": 222,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-02-06",
+   "tons": 103.7,
+   "wonPerKg": 3138.0,
+   "wonPerBox": 31368.0,
+   "rows": 261,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-02-15",
+   "tons": 71.4,
+   "wonPerKg": 4320.0,
+   "wonPerBox": 43180.0,
+   "rows": 274,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-02-27",
+   "tons": 141.9,
+   "wonPerKg": 2542.0,
+   "wonPerBox": 25407.0,
+   "rows": 360,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-03-06",
+   "tons": 117.9,
+   "wonPerKg": 2700.0,
+   "wonPerBox": 26997.0,
+   "rows": 337,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-03-15",
+   "tons": 91.0,
+   "wonPerKg": 1654.0,
+   "wonPerBox": 16538.0,
+   "rows": 352,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-03-27",
+   "tons": 96.1,
+   "wonPerKg": 1736.0,
+   "wonPerBox": 17355.0,
+   "rows": 283,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-04-05",
+   "tons": 131.3,
+   "wonPerKg": 1092.0,
+   "wonPerBox": 10908.0,
+   "rows": 305,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-04-17",
+   "tons": 131.4,
+   "wonPerKg": 681.0,
+   "wonPerBox": 6816.0,
+   "rows": 305,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-04-25",
+   "tons": 66.4,
+   "wonPerKg": 861.0,
+   "wonPerBox": 8605.0,
+   "rows": 241,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-05-05",
+   "tons": 97.4,
+   "wonPerKg": 1075.0,
+   "wonPerBox": 10750.0,
+   "rows": 319,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-05-15",
+   "tons": 141.7,
+   "wonPerKg": 1335.0,
+   "wonPerBox": 13351.0,
+   "rows": 388,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-05-25",
+   "tons": 77.2,
+   "wonPerKg": 1022.0,
+   "wonPerBox": 10218.0,
+   "rows": 302,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-06-05",
+   "tons": 140.0,
+   "wonPerKg": 922.0,
+   "wonPerBox": 9264.0,
+   "rows": 382,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-06-15",
+   "tons": 83.5,
+   "wonPerKg": 362.0,
+   "wonPerBox": 3614.0,
+   "rows": 256,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-06-26",
+   "tons": 105.0,
+   "wonPerKg": 537.0,
+   "wonPerBox": 5372.0,
+   "rows": 254,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-07-05",
+   "tons": 61.0,
+   "wonPerKg": 664.0,
+   "wonPerBox": 6636.0,
+   "rows": 190,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-07-17",
+   "tons": 73.0,
+   "wonPerKg": 968.0,
+   "wonPerBox": 9656.0,
+   "rows": 245,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-07-25",
+   "tons": 44.4,
+   "wonPerKg": 2778.0,
+   "wonPerBox": 27653.0,
+   "rows": 233,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-08-07",
+   "tons": 139.8,
+   "wonPerKg": 1196.0,
+   "wonPerBox": 11955.0,
+   "rows": 402,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-08-15",
+   "tons": 43.3,
+   "wonPerKg": 1077.0,
+   "wonPerBox": 10770.0,
+   "rows": 218,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-08-25",
+   "tons": 77.3,
+   "wonPerKg": 1093.0,
+   "wonPerBox": 10927.0,
+   "rows": 278,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-09-05",
+   "tons": 81.6,
+   "wonPerKg": 2192.0,
+   "wonPerBox": 21964.0,
+   "rows": 333,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-09-15",
+   "tons": 82.6,
+   "wonPerKg": 1558.0,
+   "wonPerBox": 15584.0,
+   "rows": 331,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-09-25",
+   "tons": 75.1,
+   "wonPerKg": 1947.0,
+   "wonPerBox": 19407.0,
+   "rows": 354,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-10-05",
+   "tons": 62.4,
+   "wonPerKg": 2855.0,
+   "wonPerBox": 28451.0,
+   "rows": 369,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-10-16",
+   "tons": 125.4,
+   "wonPerKg": 1530.0,
+   "wonPerBox": 15253.0,
+   "rows": 560,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-10-25",
+   "tons": 75.5,
+   "wonPerKg": 2062.0,
+   "wonPerBox": 20368.0,
+   "rows": 434,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-11-06",
+   "tons": 146.0,
+   "wonPerKg": 1089.0,
+   "wonPerBox": 10897.0,
+   "rows": 465,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-11-15",
+   "tons": 67.9,
+   "wonPerKg": 1861.0,
+   "wonPerBox": 18611.0,
+   "rows": 346,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-11-27",
+   "tons": 130.4,
+   "wonPerKg": 1436.0,
+   "wonPerBox": 14369.0,
+   "rows": 450,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-12-05",
+   "tons": 72.6,
+   "wonPerKg": 1591.0,
+   "wonPerBox": 15910.0,
+   "rows": 331,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-12-15",
+   "tons": 82.8,
+   "wonPerKg": 1282.0,
+   "wonPerBox": 12826.0,
+   "rows": 338,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2023-12-25",
+   "tons": 117.7,
+   "wonPerKg": 1897.0,
+   "wonPerBox": 18968.0,
+   "rows": 342,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-01-05",
+   "tons": 112.1,
+   "wonPerKg": 1416.0,
+   "wonPerBox": 14165.0,
+   "rows": 331,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-01-15",
+   "tons": 130.3,
+   "wonPerKg": 1894.0,
+   "wonPerBox": 18942.0,
+   "rows": 330,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-01-25",
+   "tons": 49.5,
+   "wonPerKg": 3245.0,
+   "wonPerBox": 32463.0,
+   "rows": 228,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-02-05",
+   "tons": 145.6,
+   "wonPerKg": 2248.0,
+   "wonPerBox": 22444.0,
+   "rows": 373,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-02-15",
+   "tons": 84.4,
+   "wonPerKg": 2012.0,
+   "wonPerBox": 20135.0,
+   "rows": 265,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-02-26",
+   "tons": 62.6,
+   "wonPerKg": 5879.0,
+   "wonPerBox": 58740.0,
+   "rows": 295,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-03-05",
+   "tons": 61.1,
+   "wonPerKg": 5564.0,
+   "wonPerBox": 55701.0,
+   "rows": 271,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-03-15",
+   "tons": 81.9,
+   "wonPerKg": 2992.0,
+   "wonPerBox": 29826.0,
+   "rows": 352,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-03-25",
+   "tons": 147.5,
+   "wonPerKg": 1949.0,
+   "wonPerBox": 19490.0,
+   "rows": 423,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-04-05",
+   "tons": 92.7,
+   "wonPerKg": 2316.0,
+   "wonPerBox": 23161.0,
+   "rows": 352,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-04-15",
+   "tons": 139.0,
+   "wonPerKg": 1076.0,
+   "wonPerBox": 10764.0,
+   "rows": 400,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-04-25",
+   "tons": 80.0,
+   "wonPerKg": 1107.0,
+   "wonPerBox": 11075.0,
+   "rows": 288,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-05-06",
+   "tons": 126.7,
+   "wonPerKg": 729.0,
+   "wonPerBox": 7289.0,
+   "rows": 333,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-05-15",
+   "tons": 98.0,
+   "wonPerKg": 728.0,
+   "wonPerBox": 7285.0,
+   "rows": 326,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-05-27",
+   "tons": 119.8,
+   "wonPerKg": 530.0,
+   "wonPerBox": 5302.0,
+   "rows": 312,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-06-05",
+   "tons": 89.4,
+   "wonPerKg": 700.0,
+   "wonPerBox": 7004.0,
+   "rows": 322,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-06-17",
+   "tons": 126.1,
+   "wonPerKg": 412.0,
+   "wonPerBox": 4116.0,
+   "rows": 277,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-06-25",
+   "tons": 68.7,
+   "wonPerKg": 729.0,
+   "wonPerBox": 7289.0,
+   "rows": 276,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-07-05",
+   "tons": 77.3,
+   "wonPerKg": 641.0,
+   "wonPerBox": 6412.0,
+   "rows": 307,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-07-15",
+   "tons": 84.7,
+   "wonPerKg": 1068.0,
+   "wonPerBox": 10683.0,
+   "rows": 302,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-07-25",
+   "tons": 48.2,
+   "wonPerKg": 794.0,
+   "wonPerBox": 7947.0,
+   "rows": 243,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-08-05",
+   "tons": 65.6,
+   "wonPerKg": 2497.0,
+   "wonPerBox": 24944.0,
+   "rows": 279,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-08-15",
+   "tons": 92.5,
+   "wonPerKg": 869.0,
+   "wonPerBox": 8693.0,
+   "rows": 302,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-08-26",
+   "tons": 85.7,
+   "wonPerKg": 600.0,
+   "wonPerBox": 6001.0,
+   "rows": 278,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-09-05",
+   "tons": 81.5,
+   "wonPerKg": 1596.0,
+   "wonPerBox": 15956.0,
+   "rows": 324,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-09-16",
+   "tons": 20.8,
+   "wonPerKg": 623.0,
+   "wonPerBox": 6234.0,
+   "rows": 85,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-09-25",
+   "tons": 42.6,
+   "wonPerKg": 3681.0,
+   "wonPerBox": 36654.0,
+   "rows": 255,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-10-07",
+   "tons": 79.3,
+   "wonPerKg": 3108.0,
+   "wonPerBox": 31044.0,
+   "rows": 466,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-10-15",
+   "tons": 83.8,
+   "wonPerKg": 1248.0,
+   "wonPerBox": 12480.0,
+   "rows": 478,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-10-25",
+   "tons": 52.6,
+   "wonPerKg": 2316.0,
+   "wonPerBox": 23143.0,
+   "rows": 412,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-11-05",
+   "tons": 80.5,
+   "wonPerKg": 2254.0,
+   "wonPerBox": 22540.0,
+   "rows": 448,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-11-15",
+   "tons": 88.8,
+   "wonPerKg": 1334.0,
+   "wonPerBox": 13347.0,
+   "rows": 434,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-11-25",
+   "tons": 135.0,
+   "wonPerKg": 1172.0,
+   "wonPerBox": 11629.0,
+   "rows": 461,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-12-05",
+   "tons": 72.2,
+   "wonPerKg": 1365.0,
+   "wonPerBox": 13717.0,
+   "rows": 332,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-12-16",
+   "tons": 108.6,
+   "wonPerKg": 1763.0,
+   "wonPerBox": 17629.0,
+   "rows": 376,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2024-12-25",
+   "tons": 80.2,
+   "wonPerKg": 2056.0,
+   "wonPerBox": 20558.0,
+   "rows": 354,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-01-06",
+   "tons": 151.1,
+   "wonPerKg": 1403.0,
+   "wonPerBox": 14036.0,
+   "rows": 422,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-01-15",
+   "tons": 96.6,
+   "wonPerKg": 1970.0,
+   "wonPerBox": 19694.0,
+   "rows": 323,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-01-27",
+   "tons": 170.8,
+   "wonPerKg": 928.0,
+   "wonPerBox": 9285.0,
+   "rows": 416,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-02-05",
+   "tons": 105.1,
+   "wonPerKg": 1306.0,
+   "wonPerBox": 13071.0,
+   "rows": 313,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-02-17",
+   "tons": 142.4,
+   "wonPerKg": 1497.0,
+   "wonPerBox": 14975.0,
+   "rows": 356,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-02-26",
+   "tons": 85.5,
+   "wonPerKg": 2077.0,
+   "wonPerBox": 20769.0,
+   "rows": 287,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-03-05",
+   "tons": 44.6,
+   "wonPerKg": 2340.0,
+   "wonPerBox": 23413.0,
+   "rows": 242,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-03-17",
+   "tons": 160.6,
+   "wonPerKg": 1603.0,
+   "wonPerBox": 16031.0,
+   "rows": 449,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-03-25",
+   "tons": 112.3,
+   "wonPerKg": 1425.0,
+   "wonPerBox": 14249.0,
+   "rows": 352,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-04-07",
+   "tons": 174.9,
+   "wonPerKg": 976.0,
+   "wonPerBox": 9758.0,
+   "rows": 435,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-04-15",
+   "tons": 90.1,
+   "wonPerKg": 972.0,
+   "wonPerBox": 9713.0,
+   "rows": 275,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-04-25",
+   "tons": 68.1,
+   "wonPerKg": 1058.0,
+   "wonPerBox": 10575.0,
+   "rows": 268,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-05-05",
+   "tons": 108.9,
+   "wonPerKg": 903.0,
+   "wonPerBox": 9011.0,
+   "rows": 329,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-05-15",
+   "tons": 84.0,
+   "wonPerKg": 1503.0,
+   "wonPerBox": 15031.0,
+   "rows": 301,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-05-26",
+   "tons": 86.9,
+   "wonPerKg": 1983.0,
+   "wonPerBox": 19834.0,
+   "rows": 335,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-06-05",
+   "tons": 73.1,
+   "wonPerKg": 1326.0,
+   "wonPerBox": 13233.0,
+   "rows": 333,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-06-16",
+   "tons": 136.0,
+   "wonPerKg": 700.0,
+   "wonPerBox": 6989.0,
+   "rows": 331,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-06-25",
+   "tons": 11.0,
+   "wonPerKg": 828.0,
+   "wonPerBox": 8291.0,
+   "rows": 63,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-07-07",
+   "tons": 72.3,
+   "wonPerKg": 808.0,
+   "wonPerBox": 8075.0,
+   "rows": 305,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-07-15",
+   "tons": 64.5,
+   "wonPerKg": 1349.0,
+   "wonPerBox": 13493.0,
+   "rows": 290,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-07-25",
+   "tons": 66.9,
+   "wonPerKg": 673.0,
+   "wonPerBox": 6723.0,
+   "rows": 257,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-08-05",
+   "tons": 72.1,
+   "wonPerKg": 894.0,
+   "wonPerBox": 8938.0,
+   "rows": 298,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-08-15",
+   "tons": 56.5,
+   "wonPerKg": 1467.0,
+   "wonPerBox": 14654.0,
+   "rows": 250,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-08-25",
+   "tons": 68.5,
+   "wonPerKg": 2188.0,
+   "wonPerBox": 21862.0,
+   "rows": 343,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-09-05",
+   "tons": 69.9,
+   "wonPerKg": 1864.0,
+   "wonPerBox": 18591.0,
+   "rows": 327,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-09-15",
+   "tons": 106.8,
+   "wonPerKg": 1675.0,
+   "wonPerBox": 16728.0,
+   "rows": 371,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-09-25",
+   "tons": 95.3,
+   "wonPerKg": 1873.0,
+   "wonPerBox": 18694.0,
+   "rows": 386,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-10-09",
+   "tons": 30.9,
+   "wonPerKg": 818.0,
+   "wonPerBox": 8181.0,
+   "rows": 212,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-10-15",
+   "tons": 59.9,
+   "wonPerKg": 1197.0,
+   "wonPerBox": 11956.0,
+   "rows": 381,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-10-27",
+   "tons": 110.0,
+   "wonPerKg": 2362.0,
+   "wonPerBox": 23574.0,
+   "rows": 541,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-11-05",
+   "tons": 85.6,
+   "wonPerKg": 2166.0,
+   "wonPerBox": 21633.0,
+   "rows": 428,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-11-17",
+   "tons": 122.6,
+   "wonPerKg": 1525.0,
+   "wonPerBox": 15243.0,
+   "rows": 487,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-11-25",
+   "tons": 71.2,
+   "wonPerKg": 1412.0,
+   "wonPerBox": 14102.0,
+   "rows": 317,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-12-05",
+   "tons": 70.8,
+   "wonPerKg": 1793.0,
+   "wonPerBox": 17932.0,
+   "rows": 356,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-12-15",
+   "tons": 143.0,
+   "wonPerKg": 1886.0,
+   "wonPerBox": 18885.0,
+   "rows": 422,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2025-12-25",
+   "tons": 62.0,
+   "wonPerKg": 1902.0,
+   "wonPerBox": 19021.0,
+   "rows": 286,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-01-05",
+   "tons": 166.4,
+   "wonPerKg": 1651.0,
+   "wonPerBox": 16511.0,
+   "rows": 432,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-01-15",
+   "tons": 38.2,
+   "wonPerKg": 1359.0,
+   "wonPerBox": 13595.0,
+   "rows": 199,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-01-26",
+   "tons": 140.9,
+   "wonPerKg": 1556.0,
+   "wonPerBox": 15565.0,
+   "rows": 343,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-02-05",
+   "tons": 78.2,
+   "wonPerKg": 2192.0,
+   "wonPerBox": 21892.0,
+   "rows": 264,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-02-16",
+   "tons": 95.7,
+   "wonPerKg": 919.0,
+   "wonPerBox": 9188.0,
+   "rows": 178,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-02-25",
+   "tons": 107.8,
+   "wonPerKg": 1083.0,
+   "wonPerBox": 10836.0,
+   "rows": 268,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-03-05",
+   "tons": 68.1,
+   "wonPerKg": 2052.0,
+   "wonPerBox": 20523.0,
+   "rows": 265,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-03-16",
+   "tons": 156.1,
+   "wonPerKg": 1531.0,
+   "wonPerBox": 15302.0,
+   "rows": 374,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-03-25",
+   "tons": 102.8,
+   "wonPerKg": null,
+   "wonPerBox": null,
+   "rows": 319,
+   "unknownKgShare": 1.0
+  },
+  {
+   "date": "2026-04-06",
+   "tons": 178.5,
+   "wonPerKg": null,
+   "wonPerBox": null,
+   "rows": 363,
+   "unknownKgShare": 1.0
+  },
+  {
+   "date": "2026-04-15",
+   "tons": 119.0,
+   "wonPerKg": null,
+   "wonPerBox": null,
+   "rows": 327,
+   "unknownKgShare": 1.0
+  },
+  {
+   "date": "2026-04-27",
+   "tons": 161.0,
+   "wonPerKg": null,
+   "wonPerBox": null,
+   "rows": 343,
+   "unknownKgShare": 1.0
+  },
+  {
+   "date": "2026-05-05",
+   "tons": 87.9,
+   "wonPerKg": null,
+   "wonPerBox": null,
+   "rows": 228,
+   "unknownKgShare": 1.0
+  },
+  {
+   "date": "2026-05-15",
+   "tons": 79.1,
+   "wonPerKg": 496.0,
+   "wonPerBox": 4960.0,
+   "rows": 264,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-05-25",
+   "tons": 97.0,
+   "wonPerKg": 841.0,
+   "wonPerBox": 8409.0,
+   "rows": 283,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-06-05",
+   "tons": 104.5,
+   "wonPerKg": 830.0,
+   "wonPerBox": 8276.0,
+   "rows": 339,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-06-15",
+   "tons": 138.1,
+   "wonPerKg": 487.0,
+   "wonPerBox": 4856.0,
+   "rows": 345,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-06-25",
+   "tons": 73.3,
+   "wonPerKg": 746.0,
+   "wonPerBox": 7455.0,
+   "rows": 196,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-07-06",
+   "tons": 262.2,
+   "wonPerKg": 586.0,
+   "wonPerBox": 5855.0,
+   "rows": 319,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-07-15",
+   "tons": 149.7,
+   "wonPerKg": 595.0,
+   "wonPerBox": 5950.0,
+   "rows": 212,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-07-27",
+   "tons": 240.1,
+   "wonPerKg": 1396.0,
+   "wonPerBox": 13930.0,
+   "rows": 306,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-08-05",
+   "tons": 106.1,
+   "wonPerKg": 2351.0,
+   "wonPerBox": 23356.0,
+   "rows": 258,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-08-17",
+   "tons": 230.8,
+   "wonPerKg": 1114.0,
+   "wonPerBox": 11129.0,
+   "rows": 356,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-08-25",
+   "tons": 56.2,
+   "wonPerKg": 1094.0,
+   "wonPerBox": 10948.0,
+   "rows": 247,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-09-07",
+   "tons": 91.1,
+   "wonPerKg": 2567.0,
+   "wonPerBox": 25677.0,
+   "rows": 297,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-09-15",
+   "tons": 97.9,
+   "wonPerKg": 2844.0,
+   "wonPerBox": 28406.0,
+   "rows": 386,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-09-28",
+   "tons": 92.4,
+   "wonPerKg": 676.0,
+   "wonPerBox": 6746.0,
+   "rows": 307,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-10-05",
+   "tons": 88.3,
+   "wonPerKg": 561.0,
+   "wonPerBox": 5614.0,
+   "rows": 348,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-10-15",
+   "tons": 82.0,
+   "wonPerKg": 375.0,
+   "wonPerBox": 3747.0,
+   "rows": 289,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-10-26",
+   "tons": 100.4,
+   "wonPerKg": 865.0,
+   "wonPerBox": 8642.0,
+   "rows": 275,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-11-05",
+   "tons": 62.1,
+   "wonPerKg": 1834.0,
+   "wonPerBox": 18319.0,
+   "rows": 291,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-11-16",
+   "tons": 128.7,
+   "wonPerKg": 2106.0,
+   "wonPerBox": 21024.0,
+   "rows": 399,
+   "unknownKgShare": 0.0
+  },
+  {
+   "date": "2026-11-25",
+   "tons": 71.0,
+   "wonPerKg": 3258.0,
+   "wonPerBox": 32641.0,
+   "rows": 344,
+   "unknownKgShare": 0.0
+  }
+ ]
+}

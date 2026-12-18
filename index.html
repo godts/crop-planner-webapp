@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>하우스 작부달력 · 노지 출하 전에 끝내는 하우스 1년 작부</title>
+<meta name="description" content="하우스가 노지 출하 전에 수확·판매를 마칠 수 있도록 농사로 표준영농작업력과 도매시장 5개년 통계로 파종·정식 마감일과 1년 작부 타임라인을 역산해 주는 하우스 작부달력.">
+<meta name="theme-color" content="#f5f8f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12181a" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://plan.jacobtalktoyou.com/">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="icon" href="icons/favicon-64.png" sizes="64x64">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="하우스 작부달력">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta property="og:title" content="하우스 작부달력">
+<meta property="og:description" content="노지 출하 전에 하우스 작물을 끝내는 1년 작부 계획 — 파종·정식 마감일 역산과 이어 심기 추천.">
+<meta property="og:url" content="https://plan.jacobtalktoyou.com/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://plan.jacobtalktoyou.com/icons/og-image.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M12 17v-5M12 14c-2.2 0-3.6-1.3-3.6-3.4 2.2 0 3.6 1.2 3.6 3.4zM12 13c2.2 0 3.6-1.3 3.6-3.4-2.2 0-3.6 1.2-3.6 3.4z"/></svg>
+    </div>
+    <div class="brand">
+      <b>하우스 작부달력</b>
+      <small>plan.jacobtalktoyou.com</small>
+    </div>
+    <div class="tools">
+      <button class="icon-btn" id="btnInstall" type="button" hidden title="앱으로 설치">앱 설치</button>
+    </div>
+  </div>
+
+  <div class="conds" role="group" aria-label="공통 조건">
+    <div class="cond-row">
+      <span class="cond-l">하우스</span>
+      <div class="seg" id="segHeat" role="tablist" aria-label="하우스 조건">
+        <button type="button" data-v="unheated" class="on">무가온(보온)</button>
+        <button type="button" data-v="heated">가온(열풍기)</button>
+      </div>
+    </div>
+    <div class="cond-row">
+      <span class="cond-l">권역</span>
+      <div class="seg seg3" id="segRegion" role="tablist" aria-label="권역">
+        <button type="button" data-v="central" class="on">중부(논산)</button>
+        <button type="button" data-v="south">남부</button>
+        <button type="button" data-v="north">북부·강원</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="찾기 방식">
+    <button type="button" data-tab="crop" class="on">작물로 찾기</button>
+    <button type="button" data-tab="date">날짜로 찾기</button>
+    <button type="button" data-tab="timeline">1년 타임라인</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- ============ 1. 작물로 찾기 ============ -->
+  <section id="panel-crop" class="panel">
+    <div class="card search-card">
+      <label class="sr" for="cropSearch">작물 검색</label>
+      <input id="cropSearch" type="search" placeholder="작물 이름 검색 (예: 주키니, 냉이, 상추)" autocomplete="off">
+      <div class="grp-chips" id="grpChips"></div>
+      <div class="crop-chips" id="cropChips"></div>
+    </div>
+
+    <div id="cropResult" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ 2. 날짜로 찾기 ============ -->
+  <section id="panel-date" class="panel" hidden>
+    <div class="card">
+      <h2 class="sec-t"><span class="n">1</span>하우스가 비는 날</h2>
+      <div class="date-row">
+        <input type="date" id="dateInput" aria-label="하우스가 비는 날">
+        <div class="date-quick" id="dateQuick">
+          <button type="button" data-add="0">오늘</button>
+          <button type="button" data-add="1">내일</button>
+          <button type="button" data-add="7">+1주</button>
+          <button type="button" data-add="30">+1달</button>
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="allowOut"> 공식 파종기를 벗어난 작물도 보기(직접 판단용)</label>
+      <p class="hint" id="dateCondHint"></p>
+    </div>
+    <div class="card">
+      <h2 class="sec-t"><span class="n">2</span>이 날 심어 노지 출하 전에 끝낼 수 있는 작물 <span class="thin" id="candCount"></span></h2>
+      <div class="cand-list" id="candList"></div>
+      <p class="hint">여유일 = 마감선 − 예상 수확 종료 · <b>안전</b> 14일↑ / <b>주의</b> 1~13일 / <b>경계</b> 공식 시기 종료와 맞닿음</p>
+    </div>
+  </section>
+
+  <!-- ============ 3. 1년 작부 타임라인 ============ -->
+  <section id="panel-timeline" class="panel" hidden>
+    <div class="card">
+      <h2 class="sec-t"><span class="n">1</span>1년 하우스 작부 타임라인 <span class="thin" id="tlYear"></span></h2>
+      <div id="tlChart" class="tl-chart"></div>
+      <div id="tlList" class="tl-list"></div>
+      <div class="tl-acts">
+        <button type="button" class="btn" id="btnTlReset">타임라인 비우기</button>
+        <button type="button" class="btn ghost" id="btnTlFromDate">선택한 날부터 시작</button>
+      </div>
+      <p class="hint" id="tlHint"></p>
+    </div>
+    <div class="card">
+      <h2 class="sec-t"><span class="n">2</span>이어 심기 후보 <span class="thin" id="nextFrom"></span></h2>
+      <div class="cand-list" id="nextList"></div>
+      <p class="hint">마지막 작물의 수확이 끝난 다음 날부터 파종할 수 있고, 그 작물의 노지 출하 마감선 안에 수확을 마칠 수 있는 후보입니다.</p>
+    </div>
+  </section>
+
+  <section class="card source-card">
+    <h2 class="sec-t">자료 출처와 계산 기준</h2>
+    <ul class="src-list" id="srcList"></ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <a class="feedback" href="https://open.kakao.com/o/g6TEWk0i" target="_blank" rel="noopener noreferrer"
+     title="카카오 오픈채팅에서 의견·오류 제보하기 (새 창)"><span class="ico" aria-hidden="true">💬</span>의견·오류 제보 (카카오 오픈채팅)</a>
+  <p class="fnote"><b>하우스 작부달력</b> · plan.jacobtalktoyou.com<br>농촌진흥청 농사로 표준영농작업력(작형별 파종·정식·수확·성출하기)과 KREI 농업관측센터·서울시농수산식품공사 가락도매시장 통계, 농림축산식품부 도매시장 정산 가격 정보(전국 32개 시장)를 근거로 합니다.</p>
+  <p class="fnote">마감선은 ‘성출하기 종료’ 또는 ‘순별 평균가격이 최고가의 75% 아래로 2순 연속 내려가기 직전’으로 정하며, 권역·가온 보정(남부 마감 −10일·북부 +10일 등)은 일선 지도 기준을 단순화한 추정치입니다. 실제 파종·수확 결정은 품종·지역 여건과 함께 판단하세요.</p>
+</footer>
+
+<div class="ib" id="ib" role="region" aria-label="앱 설치 안내" hidden>
+  <div class="ib-in">
+    <div class="ib-ic" aria-hidden="true">📲</div>
+    <div class="ib-tx"><b id="ibTitle"></b><span id="ibDesc"></span></div>
+    <button class="ib-go" id="ibGo" type="button" hidden></button>
+    <button class="ib-x" id="ibX" type="button" aria-label="설치 안내 닫기">×</button>
+  </div>
+</div>
+
+<script src="calc.js"></script>
+<script src="data/app-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

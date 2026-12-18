@@ -1,0 +1,546 @@
+/* 하우스 작부달력 — 화면 (외부 라이브러리 없음) */
+(function () {
+  'use strict';
+  const CC = window.CropCalc;
+  const DATA = window.APP_DATA;
+  const crops = DATA.crops;
+  const market = DATA.market;
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const nowLocal = new Date();
+  const TODAY = CC.mk(nowLocal.getFullYear(), nowLocal.getMonth() + 1, nowLocal.getDate());
+  const TODAY_ISO = CC.ymd(TODAY);
+  const cropById = id => crops.find(c => c.id === id);
+
+  const state = {
+    tab: 'crop', heating: 'unheated', region: 'central',
+    cropId: 'zucchini', formIndex: null, custom: null,
+    grp: '전체', q: '',
+    date: CC.ymd(CC.addDays(TODAY, 1)), allowOut: false,
+    timeline: [], seriesWhich: 'normal', gran: 'month',
+    lastCands: [],
+  };
+
+  const GROUPS = ['전체', '과채', '엽채', '근채', '조미', '서류'];
+  const TL_COLORS = ['#2b7a4b', '#d99a1f', '#3b6fd4', '#c0504d', '#7a5bc7', '#2a9aa8', '#b5651d', '#5e8d3a'];
+
+  // ---------- 헤더 조건 ----------
+  function bindCond() {
+    $('#segHeat').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state.heating = b.dataset.v; state.custom = null; refreshCond(); renderAll();
+    });
+    $('#segRegion').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state.region = b.dataset.v; refreshCond(); renderAll();
+    });
+    $('#tabs').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state.tab = b.dataset.tab;
+      if (state.tab === 'timeline' && state.timeline.length === 0) seedTimelineFromCurrent();
+      refreshTabs(); renderAll();
+    });
+  }
+  function refreshCond() {
+    $$('#segHeat button').forEach(b => b.classList.toggle('on', b.dataset.v === state.heating));
+    $$('#segRegion button').forEach(b => b.classList.toggle('on', b.dataset.v === state.region));
+  }
+  function refreshTabs() {
+    $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+    ['crop', 'date', 'timeline'].forEach(t => { $('#panel-' + t).hidden = (state.tab !== t); });
+  }
+
+  // ---------- 공통: 후보 목록 HTML ----------
+  function candidateHtml(r, idx, source) {
+    const risk = CC.riskOf(r.marginDays);
+    const badges = [];
+    badges.push(`<span class="badge ${risk.key}">${esc(risk.label)}</span>`);
+    if (r.needHeat) badges.push('<span class="badge heat">가온 필요</span>');
+    if (r.outOfWindow) badges.push(`<span class="badge heat">공식 시기 ${r.windowDiff > 0 ? '+' : ''}${r.windowDiff}일</span>`);
+    const marginText = r.marginDays >= 0 ? `D+${r.marginDays}` : 'D' + r.marginDays;
+    return `<button type="button" class="cand" data-cand="${idx}" data-src="${source}">
+      <span>
+        <span class="c-name">${esc(r.cropName)}<small>${esc(r.formName)}</small></span>
+        <span class="c-harv">예상 수확 ${CC.mdd(r.harvestStart)} ~ ${CC.mdd(r.harvestEnd)} · 마감선 ${CC.koDate(r.deadline)}</span>
+        <span class="c-meta">${badges.join('')}</span>
+      </span>
+      <span class="c-right">
+        <span class="c-margin">${marginText}<small>여유</small></span>
+      </span>
+    </button>`;
+  }
+
+  // ---------- 작물로 찾기 ----------
+  function renderCropChips() {
+    const grpBox = $('#grpChips');
+    grpBox.innerHTML = GROUPS.map(g => `<button type="button" data-grp="${g}" class="${g === state.grp ? 'on' : ''}">${g}</button>`).join('');
+    const q = state.q.trim();
+    const list = crops.filter(c => (state.grp === '전체' || c.group === state.grp) &&
+      (!q || c.name.includes(q) || (c.note || '').includes(q) || c.id.includes(q) || (c.forms || []).some(f => f.name.includes(q))));
+    const box = $('#cropChips');
+    if (!list.length) { box.innerHTML = '<div class="empty">검색 결과가 없습니다. 위의 ‘직접 계산’으로 생육일수만 넣어 계산할 수도 있어요.</div>'; return; }
+    box.innerHTML = list.map(c => `<button type="button" data-crop="${c.id}" class="${c.id === state.cropId ? 'on' : ''}">${esc(c.name)}</button>`).join('');
+  }
+
+  function planForState(crop) {
+    const opts = { heating: state.heating, region: state.region, today: TODAY };
+    if (state.formIndex != null) opts.formIndex = state.formIndex;
+    if (state.custom) opts.custom = state.custom;
+    return CC.planCrop(crop, crop.market ? market[crop.market] : null, opts);
+  }
+
+  function renderCropPanel() {
+    renderCropChips();
+    const crop = cropById(state.cropId) || crops[0];
+    const p = planForState(crop);
+    const host = $('#cropResult');
+    if (!p.ok) {
+      host.innerHTML = `<div class="card"><p class="warnline danger">이 작물은 농사로 표준영농작업력에 작형별 수확기 정보가 없어 자동 역산이 어렵습니다. ‘직접 계산’으로 생육일수를 넣어 계산해 보세요.</p></div>`;
+      return;
+    }
+    const risk = CC.riskOf(p.daysLeftToDeadline);
+    const F = d => CC.koDate(d);
+    const FY = d => `<small>${d.toISOString().slice(0, 4)}년</small>`;
+    const warn = [];
+    if (p.needHeat) warn.push(`<div class="warnline"><b>가온(열풍기) 필요</b> — ${esc(crop.name)}은(는) 무가온으로 겨울(12~2월)을 나기 어렵습니다. 위에서 ‘가온(열풍기)’을 골라 보세요.</div>`);
+    if (p.startPassed) warn.push(`<div class="warnline"><b>파종 시기가 지났습니다</b> — 이 작형의 파종 마감일(계산값)이 ${p.sowPassedDays}일 전입니다. ‘직접 보정’에서 생육일수를 줄이거나 마감일을 늦춰 다시 계산하거나, 아래 다른 작형을 고르세요.</div>`);
+    if (p.alignment === 'early') warn.push(`<div class="warnline ok">농사로 공식 파종기보다 <b>${p.alignDays}일 이릅니다</b> (${esc(p.official.sow || p.official.plant || '-')}). 노지 출하 전에 끝내려면 이만큼 앞당겨야 한다는 뜻입니다.</div>`);
+    if (p.alignment === 'late') warn.push(`<div class="warnline">농사로 공식 파종기보다 <b>${p.alignDays}일 늦습니다</b> (${esc(p.official.sow || p.official.plant || '-')}). 마감선 안에 들어오는지 다시 확인하세요.</div>`);
+    if (p.deadlineBasis === 'official-peak') warn.push(`<div class="warnline">이 작물은 도매시장 통계가 없어 마감선을 <b>농사로 공식 성출하기 종료</b>로 잡았습니다.</div>`);
+    if (typeof state.formIndex !== 'number' && p.alternates) {
+      const skipped = p.alternates.find(a => a.formIndex !== p.formIndex && a.startPassed && a.feasible === false) || p.alternates.find(a => a.formIndex < p.formIndex && a.startPassed);
+      if (skipped) warn.push(`<div class="warnline"><b>${esc(skipped.formName)}</b> — 파종 마감일 ${esc(skipped.sow)}이 이미 지나 자동으로 <b>${esc(p.formName)}</b>을 골랐습니다. 아래 작형 버튼으로 바꿔 볼 수 있습니다.</div>`);
+    }
+
+    const altHtml = (p.alternates || []).map(a => `<button type="button" data-form="${a.formIndex}" class="${a.formIndex === p.formIndex ? 'on' : ''}" title="파종 ${a.sow} · 수확 ${a.harvestStart}~${a.harvestEnd}">${esc(a.formName)}${a.needHeat ? ' · 가온' : ''}</button>`).join('');
+
+    const offRows = (crop.forms || []).map(f => `<tr class="${f === crop.forms[p.formIndex] ? 'cur' : ''}">
+        <td>${esc(f.name)}</td><td>${esc(f.sow || f.nursery || '-')}</td><td>${esc(f.plant || '-')}</td><td>${esc(f.harvest || '-')}</td><td>${esc(f.peak || '-')}</td></tr>`).join('');
+    const tempEntries = Object.entries(crop.temp || {}).filter(([k]) => /적온|분류/.test(k));
+    const tempHtml = tempEntries.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+
+    const custom = state.custom || {};
+    const customDeadline = custom.deadline || CC.ymd(p.dates.deadline);
+
+    host.innerHTML = `
+    <div class="res-grid">
+      <div class="card res-card">
+        <div class="res-top">
+          <h2 class="res-name">${esc(crop.name)}</h2>
+          <span class="badge form">${esc(p.formName)}</span>
+          <span class="badge ${p.needHeat ? 'heat' : 'ok'}">${esc(CC.HEAT_LABEL[state.heating])}</span>
+          <span class="badge ok">${esc(CC.REGION_LABEL[state.region])}</span>
+        </div>
+        ${crop.note ? `<p class="hint" style="margin-top:4px">${esc(crop.note)}</p>` : ''}
+
+        <div class="deadline-box">
+          <div class="lab">노지 출하·단가 하락 마감선</div>
+          <div class="big">${CC.koDateY(p.dates.deadline)}</div>
+          <div class="why">${esc(p.deadlineSource)}${p.weakStart ? ` · 약세 시작 ${p.weakStart}` : ''}</div>
+        </div>
+
+        <div class="steps">
+          <div class="step s1 ${p.dates.sow < TODAY ? 'passed' : ''}"><i>파종 마감일</i><b>${F(p.dates.sow)}</b>${FY(p.dates.sow)}</div>
+          <div class="step s2 ${p.dates.plant < TODAY ? 'passed' : ''}"><i>정식(아주심기)</i><b>${F(p.dates.plant)}</b>${FY(p.dates.plant)}</div>
+          <div class="step s3"><i>첫 수확 시작</i><b>${F(p.dates.harvestStart)}</b>${FY(p.dates.harvestStart)}</div>
+          <div class="step s4"><i>수확·판매 종료</i><b>${F(p.dates.harvestEnd)}</b>${FY(p.dates.harvestEnd)}</div>
+        </div>
+        <p class="hint">생육일수 <b>${p.growDays}일</b>(파종→첫 수확) · 수확기간 <b>${p.harvestDays}일</b>${p.nurseryDays ? ` · 육묘 <b>${p.nurseryDays}일</b>` : ''} · 마감선까지 <b>${p.daysLeftToDeadline}일</b></p>
+        ${warn.join('')}
+        ${p.customApplied && p.customApplied.length ? `<div class="warnline ok">직접 보정 적용: ${esc(p.customApplied.join(' · '))}</div>` : ''}
+
+        <div class="form-pick" aria-label="작형 선택">${altHtml}</div>
+
+        <div class="acts">
+          <button type="button" class="btn" id="btnAddTl">이 계획을 타임라인에 담기</button>
+          <button type="button" class="btn ghost" id="btnGoDate">날짜로 찾기로 보기</button>
+        </div>
+
+        <details class="fold">
+          <summary>농사로 공식 작형별 출하시기 · 생육적온</summary>
+          <div class="fold-body">
+            <table class="off">
+              <thead><tr><th>작형</th><th>씨뿌림</th><th>아주심기</th><th>수확기</th><th>성출하기</th></tr></thead>
+              <tbody>${offRows}</tbody>
+            </table>
+            ${tempHtml ? `<dl class="kv" style="margin-top:8px">${tempHtml}</dl>` : ''}
+            <p class="hint">출처: 농촌진흥청 농사로 농작업일정(표준영농작업력) · ${esc(crop.source || '')}</p>
+          </div>
+        </details>
+
+        <details class="fold" ${state.custom ? 'open' : ''}>
+          <summary>직접 보정 — 생육일수·수확기간·목표 마감일</summary>
+          <div class="fold-body">
+            <div class="cust">
+              <div><label for="cGrow">생육일수(파종→첫 수확)</label><input id="cGrow" type="number" min="5" max="400" value="${custom.growDays != null ? esc(custom.growDays) : p.growDays}"></div>
+              <div><label for="cHarv">수확기간(일)</label><input id="cHarv" type="number" min="1" max="300" value="${custom.harvestDays != null ? esc(custom.harvestDays) : p.harvestDays}"></div>
+              <div><label for="cDl">목표 출하 마감일</label><input id="cDl" type="date" value="${esc(customDeadline)}"></div>
+            </div>
+            <div class="acts">
+              <button type="button" class="btn sm" id="btnCustApply">직접 계산 적용</button>
+              <button type="button" class="btn sm ghost" id="btnCustReset">기본값으로</button>
+            </div>
+            <p class="cust-note">목록에 없는 작물·농가 품종 차이를 반영할 때 쓰세요. 직접 입력한 값에는 권역·가온 보정계수를 적용하지 않습니다.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="card chart-card" id="chartCard"></div>
+    </div>`;
+
+    // events
+    host.querySelectorAll('[data-form]').forEach(b => b.addEventListener('click', () => {
+      state.formIndex = +b.dataset.form; renderCropPanel();
+    }));
+    $('#btnAddTl').addEventListener('click', () => { addPlanToTimeline(p, crop); });
+    $('#btnGoDate').addEventListener('click', () => { state.tab = 'date'; refreshTabs(); renderDatePanel(); window.scrollTo({ top: 0 }); });
+    $('#btnCustApply').addEventListener('click', () => {
+      state.custom = {
+        growDays: $('#cGrow').value ? +$('#cGrow').value : null,
+        harvestDays: $('#cHarv').value ? +$('#cHarv').value : null,
+        deadline: $('#cDl').value || null,
+      };
+      renderCropPanel();
+    });
+    $('#btnCustReset').addEventListener('click', () => { state.custom = null; renderCropPanel(); });
+    renderChart(crop, p);
+  }
+
+  // ---------- 차트 (SVG) ----------
+  function renderChart(crop, plan) {
+    const box = $('#chartCard');
+    if (!box) return;
+    const series = plan.series;
+    if (!series) {
+      box.innerHTML = `<h2 class="sec-t">도매시장 반입량·경락가</h2>
+        <p class="hint">이 작물은 공개 도매시장 통계가 확보되지 않아 그래프가 없습니다. 마감선은 농사로 표준영농작업력의 성출하기 종료를 기준으로 계산했습니다.</p>`;
+      return;
+    }
+    const which = state.seriesWhich;
+    const useCur = which === 'cur' && series.cur;
+    const gran = state.gran;
+    const rows = useCur
+      ? (gran === 'month' ? series.cur.monthly : series.cur.periods)
+      : (gran === 'month' ? series.monthly : series.periods);
+    const name = useCur ? series.cur.name : series.normalName;
+    const svg = chartSVG(rows, gran, series);
+    const pressure = gran === 'month' && series.monthly ? series.monthly.map(x => x.vol) : null;
+    let pressHtml = '';
+    if (pressure && pressure.some(v => v != null)) {
+      const mx = Math.max.apply(null, pressure.filter(v => v != null));
+      pressHtml = `<div class="press-row">${pressure.map(v => {
+        const cls = v == null ? '' : (v / mx >= 0.8 ? 'hot' : (v / mx >= 0.55 ? 'mid' : ''));
+        return `<span class="${cls}" title="${v == null ? '-' : Math.round(v)}"></span>`;
+      }).join('')}</div><div class="press-labels"><span>1월</span><span>노지 출하 압력(월 반입량 80%↑ 주황)</span><span>12월</span></div>`;
+    }
+    const canCur = !!series.cur;
+    box.innerHTML = `
+      <div class="chart-top">
+        <h2 class="sec-t" style="margin:0">도매시장 반입량·경락가 <span class="thin">${esc(series.label || '')}</span></h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <div class="mini-seg" id="segGran">
+            <button type="button" data-g="month" class="${gran === 'month' ? 'on' : ''}">월별</button>
+            <button type="button" data-g="period" class="${gran === 'period' ? 'on' : ''}">순별</button>
+          </div>
+          <div class="mini-seg" id="segWhich">
+            <button type="button" data-w="normal" class="${!useCur ? 'on' : ''}">${esc(series.normalName.split('(')[0])}</button>
+            <button type="button" data-w="cur" class="${useCur ? 'on' : ''}" ${canCur ? '' : 'disabled'}>${canCur ? esc(series.cur.name) : '최근(자료없음)'}</button>
+          </div>
+        </div>
+      </div>
+      ${svg}
+      <div class="chart-legend">
+        <span><i style="background:var(--accent2)"></i>반입량 · ${esc(series.volUnit || '')}</span>
+        ${series.priceUnit ? `<span><i class="line" style="background:var(--amber)"></i>평균 경락가 · ${esc(series.priceUnit.split('(')[0].trim())}</span>` : ''}
+      </div>
+      ${pressHtml}
+      <p class="chart-note">${esc(name)}${gran === 'month' ? ' 월별' : ' 순별(초·중·하순)'} 값 · ${esc(series.note || '')}<br>자료: ${esc(crop.market === 'zucchini' ? '농림축산식품부 도매시장 정산 가격 정보(전국 32개 공영도매시장)' : 'KREI 농업관측센터 OASIS · 가락도매시장(서울특별시농수산식품공사)')}</p>`;
+
+    box.querySelectorAll('#segGran button').forEach(b => b.addEventListener('click', () => { state.gran = b.dataset.g; renderChart(crop, plan); }));
+    box.querySelectorAll('#segWhich button').forEach(b => b.addEventListener('click', () => { if (b.disabled) return; state.seriesWhich = b.dataset.w; renderChart(crop, plan); }));
+  }
+
+  function chartSVG(rows, gran, series) {
+    const W = 360, H = 196, L = 8, R = 8, T = 12, B = 24;
+    const n = rows.length;
+    const vols = rows.map(r => r.vol);
+    const prices = rows.map(r => r.price);
+    const hasVol = vols.some(v => v != null);
+    const hasPrice = prices.some(v => v != null);
+    const maxV = hasVol ? Math.max.apply(null, vols.map(v => v == null ? 0 : v)) : 0;
+    const pv = prices.filter(v => v != null);
+    const minP = hasPrice ? Math.min.apply(null, pv) : 0;
+    const maxP = hasPrice ? Math.max.apply(null, pv) : 1;
+    const plotW = W - L - R, plotH = H - T - B;
+    const slot = plotW / n;
+    const bw = gran === 'month' ? slot * 0.62 : slot * 0.72;
+    let bars = '';
+    for (let i = 0; i < n; i += 1) {
+      if (vols[i] == null || !maxV) continue;
+      const h = Math.max(1, (vols[i] / maxV) * plotH * 0.92);
+      const x = L + i * slot + (slot - bw) / 2;
+      const y = T + plotH - h;
+      bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="var(--accent2)" opacity="0.55"></rect>`;
+    }
+    let line = '';
+    if (hasPrice) {
+      const pts = [];
+      for (let i = 0; i < n; i += 1) {
+        if (prices[i] == null) continue;
+        const x = L + i * slot + slot / 2;
+        const y = T + plotH - ((prices[i] - minP) / (maxP - minP || 1)) * plotH * 0.9 - plotH * 0.03;
+        pts.push([x, y]);
+      }
+      line = `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></polyline>`;
+      const dots = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.6" fill="var(--amber)"></circle>`).join('');
+      line += dots;
+    }
+    // grid
+    let grid = '';
+    for (let g = 0; g <= 3; g += 1) {
+      const y = T + (plotH / 3) * g;
+      grid += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="0.6"></line>`;
+    }
+    // x labels
+    let xl = '';
+    if (gran === 'month') {
+      for (let m = 0; m < 12; m += 1) {
+        const x = L + m * slot + slot / 2;
+        xl += `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.5" fill="var(--ink3)">${m + 1}</text>`;
+      }
+    } else {
+      for (let m = 0; m < 12; m += 1) {
+        const x = L + (m * 3 + 1.5) * slot;
+        xl += `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8" fill="var(--ink3)">${m + 1}월</text>`;
+      }
+    }
+    const ymax = hasVol ? Math.round(maxV) : '';
+    const ylab = hasVol ? `<text x="${L + 2}" y="${T + 8}" font-size="8" fill="var(--ink3)">최대 ${ymax}${gran === 'month' ? '톤/일' : '톤'}</text>` : '';
+    const plab = hasPrice ? `<text x="${W - R - 2}" y="${T + 8}" text-anchor="end" font-size="8" fill="var(--ink3)">가격 ${Math.round(minP).toLocaleString()}~${Math.round(maxP).toLocaleString()}</text>` : '';
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="반입량과 경락가 그래프">${grid}${bars}${line}${xl}${ylab}${plab}</svg>`;
+  }
+
+  // ---------- 날짜로 찾기 ----------
+  function renderDatePanel() {
+    $('#dateInput').value = state.date;
+    $('#allowOut').checked = state.allowOut;
+    $('#dateCondHint').textContent = `${CC.HEAT_LABEL[state.heating]} · ${CC.REGION_LABEL[state.region]} 기준 — 이 날 하우스가 비면 바로 파종(정식)할 수 있다고 보고 계산합니다.`;
+    const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut });
+    state.lastCands = rec;
+    $('#candCount').textContent = `${rec.length}개`;
+    const box = $('#candList');
+    if (!rec.length) {
+      box.innerHTML = '<div class="cand empty">이 날짜에 파종 시기 안이며 마감선 안에 들어오는 작물이 없습니다. 다른 날짜를 골라 보거나 ‘공식 파종기를 벗어난 작물도 보기’를 켜 보세요.</div>';
+      return;
+    }
+    box.innerHTML = rec.map((r, i) => candidateHtml(r, i, 'date')).join('');
+    box.querySelectorAll('.cand').forEach(b => b.addEventListener('click', () => {
+      const r = state.lastCands[+b.dataset.cand];
+      state.cropId = r.cropId; state.formIndex = r.formIndex; state.custom = null; state.tab = 'crop';
+      refreshTabs(); renderCropPanel(); window.scrollTo({ top: 0 });
+    }));
+  }
+
+  // ---------- 타임라인 ----------
+  function addPlanToTimeline(p, crop) {
+    if (!p || !p.ok) return;
+    const exists = state.timeline.some(t => t.cropId === crop.id && t.sow === CC.ymd(p.dates.sow));
+    if (!exists) {
+      state.timeline.push({
+        cropId: crop.id, cropName: crop.name, formIndex: p.formIndex, formName: p.formName, formType: p.formType,
+        sow: CC.ymd(p.dates.sow), harvestStart: CC.ymd(p.dates.harvestStart), harvestEnd: CC.ymd(p.dates.harvestEnd),
+        deadline: CC.ymd(p.dates.deadline), needHeat: p.needHeat, marginDays: null, risk: 'safe',
+      });
+    }
+    state.timeline.sort((a, b) => a.sow < b.sow ? -1 : 1);
+    state.tab = 'timeline'; refreshTabs(); renderTimelinePanel();
+    window.scrollTo({ top: 0 });
+  }
+  function seedTimelineFromCurrent() {
+    const crop = cropById(state.cropId);
+    const p = planForState(crop);
+    if (p.ok) addPlanToTimeline(p, crop); // switch to timeline inside
+  }
+
+  function renderTimelinePanel() {
+    const tl = state.timeline;
+    if (!tl.length) {
+      $('#tlChart').innerHTML = '<div class="cand empty">타임라인이 비어 있습니다. ‘작물로 찾기’에서 계획을 담거나, ‘선택한 날부터 시작’을 눌러 첫 작물을 넣어 보세요.</div>';
+      $('#tlList').innerHTML = ''; $('#nextList').innerHTML = ''; $('#nextFrom').textContent = ''; $('#tlYear').textContent = '';
+      return;
+    }
+    tl.sort((a, b) => a.sow < b.sow ? -1 : 1);
+    const startY = new Date(tl[0].sow + 'T00:00:00Z').getUTCFullYear();
+    const endY = new Date(tl[tl.length - 1].harvestEnd + 'T00:00:00Z').getUTCFullYear();
+    const years = endY - startY + 1;
+    $('#tlYear').textContent = `${startY}년 ${endY !== startY ? '~ ' + endY + '년 ' : ''}`;
+
+    // SVG 간트
+    const W = 360, rowH = 30, top = 18, L = 6, R = 6;
+    const H = top + tl.length * rowH + 16;
+    const totalW = W - L - R;
+    const dayOf = s => new Date(s + 'T00:00:00Z').getTime() / 86400000;
+    const startMs = Date.UTC(startY, 0, 1) / 86400000;
+    const endMs = Date.UTC(endY + 1, 0, 1) / 86400000;
+    const span = endMs - startMs;
+    const xOf = days => L + ((days - startMs) / span) * totalW;
+    let grid = '';
+    for (let y = 0; y < years; y += 1) {
+      for (let m = 0; m < 12; m += 1) {
+        const d0 = Date.UTC(startY + y, m, 1) / 86400000;
+        const d1 = Date.UTC(startY + y, m + 1, 1) / 86400000;
+        const x0 = xOf(d0); const x1 = xOf(d1);
+        if (m >= 5 && m <= 7) grid += `<rect x="${x0.toFixed(1)}" y="${top - 6}" width="${(x1 - x0).toFixed(1)}" height="${H - top - 6}" fill="var(--amber)" opacity="0.10"></rect>`;
+        grid += `<line x1="${x0.toFixed(1)}" y1="${top - 6}" x2="${x0.toFixed(1)}" y2="${H - 6}" stroke="var(--line)" stroke-width="0.6"></line>`;
+        if (m % 2 === 0) grid += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${H - 1}" text-anchor="middle" font-size="7" fill="var(--ink3)">${m + 1}월</text>`;
+      }
+    }
+    grid += `<line x1="${L}" y1="${top - 6}" x2="${L}" y2="${H - 6}" stroke="var(--line)" stroke-width="0.6"></line>`;
+    let bars = '';
+    tl.forEach((t, i) => {
+      const x0 = xOf(dayOf(t.sow)); const x1 = xOf(dayOf(t.harvestEnd));
+      const y = top + i * rowH + 3;
+      const col = TL_COLORS[i % TL_COLORS.length];
+      const bw = Math.max(3, x1 - x0);
+      bars += `<rect x="${x0.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="16" rx="5" fill="${col}" opacity="0.92"></rect>`;
+      // 이름은 막대 안(너비 충분) 또는 막대 오른쪽에
+      if (bw >= 46) bars += `<text x="${(x0 + 5).toFixed(1)}" y="${y + 11.5}" font-size="8.5" fill="#fff" font-weight="800">${esc(t.cropName)}</text>`;
+      else bars += `<text x="${(x1 + 4).toFixed(1)}" y="${y + 11.5}" font-size="8.5" fill="${col}" font-weight="800">${esc(t.cropName)}</text>`;
+      // 시작(파종)·마감선 표시
+      bars += `<circle cx="${x0.toFixed(1)}" cy="${y + 8}" r="2" fill="var(--card)"></circle>`;
+      const dx = xOf(dayOf(t.deadline));
+      bars += `<line x1="${dx.toFixed(1)}" y1="${y - 3}" x2="${dx.toFixed(1)}" y2="${y + 19}" stroke="var(--danger-ink)" stroke-width="1.2" stroke-dasharray="2 2"></line>`;
+    });
+    let yl = '';
+    for (let y = 0; y < years; y += 1) {
+      const xa = xOf(Date.UTC(startY + y, 0, 1) / 86400000);
+      yl += `<text x="${(xa + 3).toFixed(1)}" y="9" font-size="8.5" font-weight="800" fill="var(--ink2)">${startY + y}년</text>`;
+    }
+    $('#tlChart').innerHTML = `<svg class="tl" viewBox="0 0 ${W} ${H}" role="img" aria-label="1년 작부 타임라인">${grid}${bars}${yl}</svg>`;
+
+    // 목록
+    const rowsHtml = tl.map((t, i) => `<div class="tl-item">
+        <span class="dot" style="background:${TL_COLORS[i % TL_COLORS.length]}"></span>
+        <span class="tx"><b>${esc(t.cropName)} <small style="font-weight:700;color:var(--ink3)">${esc(t.formName)}</small></b>
+          <small>파종 ${t.sow} → 수확 ${t.harvestStart} ~ ${t.harvestEnd} · 마감 ${t.deadline}${t.needHeat ? ' · 가온 필요' : ''}</small></span>
+        <button type="button" data-rm="${i}">빼기</button>
+      </div>`).join('');
+    const fallows = CC.findFallows(tl, startY);
+    const fallowHtml = fallows.map(f => `<div class="tl-item fallow"><span class="dot" style="background:var(--amber)"></span><span class="tx"><b>여름 휴경·토양소독 구간</b><small>${f.start} ~ ${f.end} (${f.days}일) — 고온기 휴경·태양열 소독·기비 넣기</small></span></div>`).join('');
+    $('#tlList').innerHTML = rowsHtml + fallowHtml;
+    $$('#tlList [data-rm]').forEach(b => b.addEventListener('click', () => {
+      state.timeline.splice(+b.dataset.rm, 1); renderTimelinePanel();
+    }));
+
+    // 이어 심기 후보
+    const next = CC.chainNext(tl, crops, market, { heating: state.heating, region: state.region });
+    state.lastNext = next;
+    const last = tl[tl.length - 1];
+    const afterDate = CC.ymd(CC.addDays(new Date(last.harvestEnd + 'T00:00:00Z'), 1));
+    $('#nextFrom').textContent = `${last.cropName} 수확 끝 다음 날(${afterDate.slice(5,7)}/${afterDate.slice(8,10)})부터`;
+    const box = $('#nextList');
+    if (!next.length) {
+      box.innerHTML = '<div class="cand empty">이 날부터 이어 심어 마감선 안에 끝낼 수 있는 후보가 없습니다. 기간이 겹치지 않게 다른 첫 작물이나 보정을 시도해 보세요.</div>';
+    } else {
+      box.innerHTML = next.slice(0, 12).map((r, i) => candidateHtml(r, i, 'next')).join('');
+      box.querySelectorAll('.cand').forEach(b => b.addEventListener('click', () => {
+        const r = state.lastNext[+b.dataset.cand];
+        state.timeline.push({
+          cropId: r.cropId, cropName: r.cropName, formIndex: r.formIndex, formName: r.formName, formType: r.formType,
+          sow: CC.ymd(r.sow), harvestStart: CC.ymd(r.harvestStart), harvestEnd: CC.ymd(r.harvestEnd),
+          deadline: CC.ymd(r.deadline), needHeat: r.needHeat,
+        });
+        renderTimelinePanel();
+      }));
+    }
+    $('#tlHint').textContent = `${tl.length}작기 · 빨간 점선은 각 작물의 노지 출하 마감선, 노란 배경은 6~8월 고온기입니다.`;
+  }
+
+  // ---------- 출처 ----------
+  function renderSources() {
+    const items = [
+      ...DATA.meta.sources,
+      '마감선 계산: 도매시장 통계가 있는 작물은 순별 평균가격이 최고가의 75% 아래로 2순 연속 내려가기 직전(또는 공식 성출하기 종료)을 마감선으로 봅니다.',
+      '권역 보정: 중부(논산) 기준, 남부는 마감 −10일·생육 5% 단축, 북부·강원은 마감 +10일·생육 8% 연장. 가온(열풍기)은 생육 10% 단축, 무가온 겨울은 내한성 작물만 가능(생육 20% 연장).',
+      '주키니호박 시장 통계: 2021~2025년 매월 5·15·25일(주말이면 다음 평일) 표본 3일/월을 전국 32개 공영도매시장 정산 자료에서 집계한 ‘표본일 하루 반입량(톤)’과 물량가중 원/kg 단가입니다.',
+    ];
+    $('#srcList').innerHTML = items.map(s => `<li>${esc(s)}</li>`).join('');
+  }
+
+  // ---------- 전체 렌더 ----------
+  function renderAll() {
+    if (state.tab === 'crop') renderCropPanel();
+    else if (state.tab === 'date') renderDatePanel();
+    else renderTimelinePanel();
+  }
+
+  // ---------- 검색·그룹 이벤트 ----------
+  function bindCropSearch() {
+    $('#cropSearch').addEventListener('input', e => { state.q = e.target.value; renderCropChips(); });
+    $('#grpChips').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state.grp = b.dataset.grp; renderCropChips();
+    });
+    $('#cropChips').addEventListener('click', e => {
+      const b = e.target.closest('button[data-crop]'); if (!b) return;
+      state.cropId = b.dataset.crop; state.formIndex = null; state.custom = null;
+      renderCropPanel();
+    });
+  }
+  function bindDatePanel() {
+    $('#dateInput').addEventListener('change', e => { state.date = e.target.value || state.date; renderDatePanel(); });
+    $('#dateQuick').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state.date = CC.ymd(CC.addDays(TODAY, +b.dataset.add)); renderDatePanel();
+    });
+    $('#allowOut').addEventListener('change', e => { state.allowOut = e.target.checked; renderDatePanel(); });
+  }
+  function bindTimelinePanel() {
+    $('#btnTlReset').addEventListener('click', () => { state.timeline = []; renderTimelinePanel(); });
+    $('#btnTlFromDate').addEventListener('click', () => {
+      const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut });
+      if (!rec.length) { alert('선택한 날짜에 파종할 수 있는 후보가 없습니다.'); return; }
+      const r = rec[0];
+      state.timeline.push({
+        cropId: r.cropId, cropName: r.cropName, formIndex: r.formIndex, formName: r.formName, formType: r.formType,
+        sow: CC.ymd(r.sow), harvestStart: CC.ymd(r.harvestStart), harvestEnd: CC.ymd(r.harvestEnd),
+        deadline: CC.ymd(r.deadline), needHeat: r.needHeat,
+      });
+      renderTimelinePanel();
+    });
+  }
+
+  // ---------- PWA 설치 안내 (다른 앱과 같은 방식) ----------
+  let deferredPrompt = null;
+  function bindPwa() {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('#btnInstall').hidden = false; });
+    $('#btnInstall').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('#btnInstall').hidden = true;
+    });
+    window.addEventListener('appinstalled', () => { $('#btnInstall').hidden = true; });
+    // 카카오톡 인앱 브라우저 안내
+    const ua = navigator.userAgent || '';
+    if (/KAKAOTALK/i.test(ua) && !localStorage.getItem('ibClosed')) {
+      $('#ibTitle').textContent = '카카오톡에서는 앱 설치가 안 될 수 있어요';
+      $('#ibDesc').textContent = '오른쪽 위 ⋯ → ‘다른 브라우저로 열기(크롬)’ 후 홈 화면에 추가하세요.';
+      $('#ib').hidden = false;
+    }
+    const ib = $('#ib');
+    $('#ibX').addEventListener('click', () => { try { localStorage.setItem('ibClosed', '1'); } catch (e) {} ib.hidden = true; });
+  }
+
+  // ---------- 시작 ----------
+  function init() {
+    if (!window.APP_DATA) { document.body.innerHTML = '<p style="padding:20px">데이터를 불러오지 못했습니다.</p>'; return; }
+    state.cropId = 'zucchini';
+    bindCond(); bindCropSearch(); bindDatePanel(); bindTimelinePanel(); bindPwa();
+    refreshCond(); refreshTabs(); renderSources(); renderAll();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
