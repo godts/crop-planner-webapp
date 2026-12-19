@@ -129,8 +129,12 @@
     </div>
     <div class="card">
       <h2 class="sec-t"><span class="n">2</span>이 날 심어 노지 출하 전에 끝낼 수 있는 작물 <span class="thin" id="candCount"></span></h2>
+      <div class="seg date-sort" id="dateSort" role="tablist" aria-label="후보 정렬 기준">
+        <button type="button" data-v="recommend" class="on">추천순(시세·적기)</button>
+        <button type="button" data-v="margin">마감 여유순</button>
+      </div>
       <div class="cand-list" id="candList"></div>
-      <p class="hint">여유일 = 마감선 − 예상 수확 종료 · <b>안전</b> 14일↑ / <b>주의</b> 1~13일 / <b>경계</b> 공식 시기 종료와 맞닿음</p>
+      <p class="hint"><b>추천순</b> = 수확기 시세(평년 평균 경락가·연평균 대비 우위) + 적기 적합도 + 안전 여유 · 여유일 = 마감선 − 예상 수확 종료 · <b>안전</b> 14일↑ / <b>주의</b> 1~13일 / <b>경계</b> 공식 시기 종료와 맞닿음 · 공식 파종기 ±7일 이내만 ‘적기’로 보고, 그 밖은 ‘공식 파종기를 벗어난 작물도 보기’로 봅니다.</p>
     </div>
   </section>
 
@@ -162,8 +166,8 @@
 <footer class="foot">
   <a class="feedback" href="https://open.kakao.com/o/g6TEWk0i" target="_blank" rel="noopener noreferrer"
      title="카카오 오픈채팅에서 의견·오류 제보하기 (새 창)"><span class="ico" aria-hidden="true">💬</span>의견·오류 제보 (카카오 오픈채팅)</a>
-  <p class="fnote"><b>하우스 작부달력</b> · plan.jacobtalktoyou.com<br>농촌진흥청 농사로 표준영농작업력(작형별 파종·정식·수확·성출하기) 전체 작목과 KREI 농업관측센터·서울시농수산식품공사 가락도매시장 통계, 농림축산식품부 도매시장 정산 가격 정보(전국 32개 시장)를 근거로 합니다. 지금 <b>99종</b>이 들어 있습니다.</p>
-  <p class="fnote">마감선은 ‘성출하기 종료’ 또는 ‘순별 평균가격이 최고가의 75% 아래로 2순 연속 내려가기 직전’으로 정하며, 권역·가온 보정(남부 마감 −10일·북부 +10일 등)은 일선 지도 기준을 단순화한 추정치입니다. 실제 파종·수확 결정은 품종·지역 여건과 함께 판단하세요.</p>
+  <p class="fnote"><b>하우스 작부달력</b> · plan.jacobtalktoyou.com<br>농촌진흥청 농사로 표준영농작업력(하우스·시설 작형의 파종·정식·수확·성출하기)과 KREI 농업관측센터·서울시농수산식품공사 가락도매시장 통계, 농림축산식품부 도매시장 정산 가격 정보(전국 32개 시장)를 근거로 합니다. 지금 <b id="cropTotalFoot">68종</b>이 들어 있습니다.</p>
+  <p class="fnote">마감선은 ‘성출하기 종료’ 또는 ‘평년 순별 반입량이 늘고(노지 출하 압력) 순별 평균가격이 고점 대비 20% 이상 내려가는 교차점 직전’으로 정하며, 권역·가온 보정(남부 마감 −10일·북부 +10일 등)은 일선 지도 기준을 단순화한 추정치입니다. 실제 파종·수확 결정은 품종·지역 여건과 함께 판단하세요.</p>
 </footer>
 
 <div class="ib" id="ib" role="region" aria-label="앱 설치 안내" hidden>

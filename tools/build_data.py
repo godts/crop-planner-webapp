@@ -261,8 +261,83 @@ def build_extra(e):
     }
 
 
+# ---------- 2026-12-19: 하우스·시설 작부달력 정합성 — 노지(밭) 작형 제거 ----------
+# 하우스 작부달력에 남기는 작형 유형:
+#   촉성·초촉성·반촉성·억제(시설 촉성/억제), 시설·하우스·터널(보호 재배),
+#   봄·여름·가을·겨울·조숙·조기재배·월동·자구재배·잎마늘재배(계절·시설 재배 작형)
+PROTECTED_FORM_TYPES = {
+    '촉성', '초촉성', '반촉성', '억제', '시설', '하우스', '터널',
+    '봄', '여름', '가을', '겨울', '조숙', '월동', '자구재배', '조기재배', '잎마늘재배',
+}
+# 이름에 아래 표현이 들어가면 순수 노지(밭) 재배 작형으로 본다.
+# 단, 이름에 하우스·시설·터널·비가림이 함께 있으면(예: '가을 파종(노지·하우스)') 시설 재배로 남긴다.
+OUTDOOR_NAME = re.compile(r'(노지|고랭지|고냉지|고령지|보통재배|보\s*통\s*재\s*배|일반\(보통\)|논미나리|밭미나리|멀칭|직파|육묘이식|비닐피복|답리작|전작|단작|2모작|기계이앙|만기재배|보통기재배)')
+FACILITY_NAME = re.compile(r'(하우스|시설|터널|비가림)')
+# 작형 이름은 계절명이지만 실제로는 밭 전용인 작물(곡식·두류·유지·약용 다년생·고랭지 등)은 데이터에서 뺀다.
+FIELD_ONLY_CROPS = {
+    'buckwheat', 'wheat', 'rapeseed', 'soybean', 'balloonflower', 'astragalus', 'omija',
+    'napa-highland', 'broccoli-highland', 'deodeok', 'eucommia',
+}
+
+
+def is_outdoor_form(f):
+    if f.get('type') not in PROTECTED_FORM_TYPES:
+        return True
+    name = f.get('name', '')
+    if OUTDOOR_NAME.search(name) and not FACILITY_NAME.search(name):
+        return True
+    return False
+
+
+def prune_outdoor(crops):
+    """순수 노지 작형을 제거한다. 노지 작형만 있던 작물은 목록에서 뺀다.
+    (파종·정식 시기 수치가 원래 없는 작물은 직접 계산 안내용으로 남긴다.)"""
+    out = []
+    for c in crops:
+        if c['id'] in FIELD_ONLY_CROPS:
+            continue
+        if not c['forms']:
+            out.append(c)
+            continue
+        kept = [f for f in c['forms'] if not is_outdoor_form(f)]
+        if not kept:
+            continue
+        c['forms'] = kept
+        out.append(c)
+    return out
+
+
+# ---------- 2026-12-19: 작형별 한겨울(12~2월) 무가온 재배 가능 여부 ----------
+# 작물의 coldHardy 값은 작형에 대한 기본값으로 쓰고, 아래는 작형 단위로 덮어쓴다.
+#   False: 한겨울 무가온 하우스에서 가온(열풍기)이 필요
+#   True : 작물 coldHardy 값과 관계없이 무가온 가능(원문에 '무가온' 명시 등)
+WINTER_FORM_OVERRIDES = {
+    ('dureup', '정아삽 촉성재배'): False,            # 정아삽 촉성(삽목 촉성)은 12월 이후 가온 하우스
+    ('asparagus', '촉성재배'): False,                 # 농사로 원문 '12월 이후 가온'
+    ('celery', '봄 씨뿌림재배'): False,               # 12~2월 육묘는 가온 온상 필요
+    ('gosari', '촉성재배'): False,                    # 산채 촉성재배는 가온·보온 하우스
+    ('gomchwi', '촉 성 재 배'): False,
+    ('chamchwi', '촉성재배'): False,
+    ('padeudeuk', '촉성재배'): False,
+    ('godeulppagi', '하우스무가온 억제재배'): True,   # 원문 명시 '하우스무가온'
+    ('cilantro', '가을~겨울 하우스(무가온 비가림)'): True,
+    ('cilantro', '겨울~초봄 하우스(무가온)'): True,
+    ('naengi', '촉성재배'): True,                     # 냉이 촉성: 무가온 하우스·터널 월동 재배
+}
+
+
+def apply_winter_overrides(crops):
+    for c in crops:
+        for f in c['forms']:
+            key = (c['id'], f['name'])
+            if key in WINTER_FORM_OVERRIDES:
+                f['winter'] = WINTER_FORM_OVERRIDES[key]
+
+
 def main():
     crops = [build_crop(c) for c in CROPS] + [build_extra(e) for e in EXTRA]
+    crops = prune_outdoor(crops)
+    apply_winter_overrides(crops)
 
     # 시장 데이터 정리 (OASIS)
     def find_oasis(substr, kind):

@@ -223,6 +223,7 @@ svg.chart{display:block;width:100%;height:auto;margin-top:6px}
 #dateInput{height:42px;border-radius:11px;border:1px solid var(--line);background:var(--card2);padding:0 10px;font-size:15px;font-weight:800;flex:1;min-width:150px}
 .date-quick{display:flex;gap:5px}
 .date-quick button{height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:800;color:var(--ink2)}
+.date-sort{max-width:none;width:100%;margin:2px 0 10px}
 .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);margin-top:9px}
 .cand-list{display:flex;flex-direction:column;gap:7px}
 .cand{display:block;border:1px solid var(--line);border-radius:13px;background:var(--card);padding:10px 11px;text-align:left;width:100%;cursor:pointer}

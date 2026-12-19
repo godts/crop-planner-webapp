@@ -8,8 +8,9 @@ const market = require('../data/market.json');
 const byId = id => cropsData.crops.find(c => c.id === id);
 const TODAY = C.mk(2026, 12, 19);
 
-test('데이터: 농사로 표준영농작업력 전체 작목 + 공식자료 추가 작물(90종 이상)이 들어 있다', () => {
-  assert.ok(cropsData.crops.length >= 90, 'crops ' + cropsData.crops.length);
+test('데이터: 하우스·시설 작형만 남긴 작물 68종이 들어 있다', () => {
+  assert.equal(cropsData.crops.length, 68, 'crops ' + cropsData.crops.length);
+  assert.equal(cropsData.meta.crops, 68);
   const ids = new Set();
   let withForms = 0;
   for (const c of cropsData.crops) {
@@ -19,11 +20,11 @@ test('데이터: 농사로 표준영농작업력 전체 작목 + 공식자료 �
     if (c.forms.length >= 1) withForms += 1;
     else assert.ok(c.note && c.note.length > 10, c.id + ' 시기 수치가 없으면 안내문이 있어야 함');
   }
-  assert.ok(withForms >= 85, 'forms 있는 작물 ' + withForms);
+  assert.equal(withForms, 62, 'forms 있는 작물 ' + withForms);
 });
 
-test('데이터: 고들빼기·고수 등 이번에 추가한 작물이 있고 작형·시기가 채워져 있다', () => {
-  for (const id of ['godeulppagi', 'cilantro', 'dallae', 'yeolmu', 'bomdong', 'kale', 'chamnamul', 'sebalnamul', 'dolnamul', 'garlic', 'perilla-leaf', 'chamchwi', 'soybean', 'wheat']) {
+test('데이터: 고들빼기·고수 등 추가 작물이 있고 작형·시기가 채워져 있다', () => {
+  for (const id of ['godeulppagi', 'cilantro', 'dallae', 'yeolmu', 'bomdong', 'kale', 'chamnamul', 'sebalnamul', 'dolnamul', 'garlic', 'perilla-leaf', 'chamchwi']) {
     const c = byId(id);
     assert.ok(c, id + ' 없음');
     assert.ok(c.forms.length >= 1, id + ' 작형 없음');
@@ -31,10 +32,35 @@ test('데이터: 고들빼기·고수 등 이번에 추가한 작물이 있고 �
   }
   const g = byId('godeulppagi');
   assert.ok(g.forms.some(f => f.name.includes('하우스무가온')), '하우스 무가온 억제재배 작형');
+  assert.ok(!g.forms.some(f => f.name.includes('노지')), '고들빼기 노지재배(봄) 제거');
+  assert.ok(!g.forms.some(f => f.name.includes('보통재배')), '고들빼기 보통재배(노지) 제거');
   assert.match(g.source, /농사로/);
   const co = byId('cilantro');
   assert.match(co.source, /농업기술길잡이/);
   assert.equal(co.group, '엽채');
+});
+
+test('데이터: 노지(밭) 작형은 제거하고 시설·하우스·터널·촉성·억제·계절 작형만 남겼다', () => {
+  const ALLOWED = new Set(['촉성', '초촉성', '반촉성', '억제', '시설', '하우스', '터널', '봄', '여름', '가을', '겨울', '조숙', '월동', '자구재배', '조기재배', '잎마늘재배']);
+  const removedCrops = ['scallion', 'ginger', 'garlic-leaf', 'radish-highland', 'taro', 'pumpkin-old', 'rice-transplant', 'rice-direct', 'mungbean', 'perilla-seed', 'peanut', 'barley-malt', 'pea', 'barley', 'foxtailmillet', 'sesame', 'adzuki', 'goji', 'deodeok', 'eucommia', 'yam', 'gastrodia', 'buckwheat', 'wheat', 'rapeseed', 'soybean', 'balloonflower', 'astragalus', 'omija', 'napa-highland', 'broccoli-highland'];
+  for (const id of removedCrops) assert.ok(!byId(id), '노지 작형만 있던 작물은 제외: ' + id);
+  let nForms = 0;
+  for (const c of cropsData.crops) {
+    for (const f of c.forms) {
+      nForms += 1;
+      assert.ok(ALLOWED.has(f.type), c.id + ' / ' + f.name + ' 노지·밭 작형 type=' + f.type);
+      if (/노지|고랭지|고냉지|고령지|보통재배|보\s*통\s*재\s*배|일반\(보통\)|멀칭|직파|비닐피복|단작|기계이앙/.test(f.name)) {
+        assert.match(f.name, /하우스|시설|터널|비가림/, c.id + ' / ' + f.name + ' 노지 작형이 남음');
+      }
+    }
+  }
+  assert.equal(nForms, 169, 'forms ' + nForms);
+  const g = byId('godeulppagi');
+  assert.deepEqual(g.forms.map(f => f.name), ['하우스무가온 억제재배', '조기재배']);
+  const na = byId('naengi');
+  assert.deepEqual(na.forms.map(f => f.name), ['촉성재배']);
+  const ch = byId('chive');
+  assert.deepEqual(ch.forms.map(f => f.name), ['시설재배']);
 });
 
 test('데이터: 분류 칩(과채·엽채·근채·조미·서류·특용/산채·기타)이 모두 쓰인다', () => {
@@ -94,13 +120,54 @@ test('작형 템플릿: 호박 촉성재배 — 생육일수·수확일수·성�
   assert.equal(C.ymd(t.harvestStart), '2025-02-11');
 });
 
-test('마감선: 주키니 촉성 — 순별 가격이 최고가 75% 아래로 2순 연속 내려가기 직전(3/31)', () => {
+test('마감선: 주키니 촉성 — 반입량 고수준+가격 하락 교차점 직전(3/31)', () => {
   const f = byId('zucchini').forms.find(x => x.type === '촉성');
   const t = C.formTemplate(f);
   const s = C.marketSeries(market.zucchini, 'normal');
   const dl = C.findDeadline(t, t, s);
   assert.equal(dl.basis, 'market-weak');
+  assert.equal(dl.method, 'cross');
   assert.equal(C.mdOfDoy(dl.doy), '3/31');
+  assert.equal(dl.weakStart, '4/1');
+  assert.equal(dl.maxPrice, 2903); // 작형 수확기 구간 고점(3월 상순)
+  assert.equal(dl.deadlinePrice, 1386); // 4월 상순 평균가
+  assert.ok(dl.volumeRatio >= 0.5);
+  assert.match(dl.source, /반입량/);
+  assert.match(dl.source, /고점 대비 20%/);
+});
+
+test('마감선: 교차점이 없으면 공식 성출하기 종료 — 주키니 조숙 6/30, 시금치 봄 6/30', () => {
+  for (const [id, hint, want] of [['zucchini', '조숙', '6/30'], ['spinach', '봄', '6/30']]) {
+    const c = byId(id);
+    const f = c.forms.find(x => x.name.includes(hint));
+    const t = C.formTemplate(f);
+    const s = C.marketSeries(market[c.market], 'normal');
+    const dl = C.findDeadline(f, t, s);
+    assert.equal(dl.basis, 'official-peak', id + ' ' + dl.basis);
+    assert.equal(C.mdOfDoy(dl.doy), want);
+  }
+});
+
+test('마감선: 비수기 거래 공백(가격 0·물량 극소)은 교차점으로 오탐하지 않는다', () => {
+  const f = byId('zucchini').forms.find(x => x.type === '촉성');
+  const t = C.formTemplate(f);
+  // 36순: 모두 가격 1000·물량 50. 4월 상(9번)은 가격 200이지만 물량 2(최대의 4%)라 무시해야 한다.
+  const periods = Array.from({ length: 36 }, (_, i) => ({ m: Math.floor(i / 3) + 1, p: ['상', '중', '하'][i % 3], price: 1000, vol: 50 }));
+  periods[9].price = 200; periods[9].vol = 2;
+  periods[10].price = 0; periods[10].vol = null;
+  periods[11].price = 700; periods[11].vol = 80; // 4월 하: 반입량 급증 + 고점 대비 30% 하락 → 진짜 교차
+  const dl = C.findDeadline(f, t, { normalName: '테스트', periods });
+  assert.equal(dl.basis, 'market-weak');
+  assert.equal(dl.method, 'cross');
+  assert.equal(C.mdOfDoy(dl.doy), '4/20');
+  assert.equal(dl.weakStart, '4/21');
+  // 시금치 여름재배: 7~8월 물량 극소·고가 왜곡 구간을 건너뛰고 10월 교차점을 잡는다
+  const sf = byId('spinach').forms.find(x => x.name.includes('여름'));
+  const st = C.formTemplate(sf);
+  const sdl = C.findDeadline(sf, st, C.marketSeries(market.spinach, 'normal'));
+  assert.equal(sdl.method, 'cross');
+  assert.equal(C.mdOfDoy(sdl.doy), '10/10');
+  assert.ok(sdl.volumeRatio < 0.5); // 반입량은 적지만 직전보다 급증(10%→34%)
 });
 
 test('마감선: 시장 통계가 없는 작물은 공식 성출하기 종료를 마감선으로 쓴다', () => {
@@ -182,38 +249,99 @@ test('작형 자동 선택: 무가온 호박은 가온이 필요한 작형을 �
   assert.equal(C.ymd(p.dates.harvestEnd), C.ymd(p.dates.deadline));
 });
 
-test('날짜로 찾기: 2026-12-20(무가온·중부) 후보 — 마감 안에 들어오고, 여유일 내림차순·가온 필요는 뒤로', () => {
-  const rec = C.recommendByDate('2026-12-20', cropsData.crops, market, { heating: 'unheated', region: 'central' });
+test('날짜로 찾기: 2026-12-19(무가온·중부) — 적기 안·가온 불필요 후보를 추천순으로. 1~3¡ 고수·감자·당근', () => {
+  const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central' });
   assert.ok(rec.length >= 3);
   for (const r of rec) {
     assert.ok(r.marginDays >= 0);
     assert.ok(r.harvestEnd <= r.deadline);
-    assert.ok(r.harvestStart < r.harvestEnd || C.diffDays(r.harvestEnd, r.harvestStart) >= 0);
     assert.ok(['safe', 'caution', 'edge'].includes(r.risk));
+    assert.ok(Math.abs(r.windowDiff) <= 7, r.cropName + ' 허용폭 ±7일 초과 wd=' + r.windowDiff);
   }
-  // 가온 필요(false)가 앞, 그 안에서 여유일 내림차순
   const unheated = rec.filter(r => !r.needHeat);
-  for (let i = 1; i < unheated.length; i += 1) assert.ok(unheated[i - 1].marginDays >= unheated[i].marginDays);
+  assert.deepEqual(unheated.slice(0, 3).map(r => r.cropId), ['cilantro', 'potato', 'carrot']);
+  assert.equal(unheated[0].formName, '가을~겨울 하우스(무가온 비가림)');
+  assert.equal(unheated[0].price.avg, 7897);
+  assert.ok(unheated[0].score > unheated[1].score && unheated[1].score > unheated[2].score);
   const firstHeatIdx = rec.findIndex(r => r.needHeat);
-  if (firstHeatIdx >= 0) assert.ok(rec.slice(firstHeatIdx).every(r => r.needHeat));
+  assert.ok(firstHeatIdx >= 0);
+  assert.ok(rec.slice(firstHeatIdx).every(r => r.needHeat), '가온 필요작물은 뒤로');
+  // 겨울 철에 가온 없이 안 되는 두릅 정아삽 촉성·강낭콩 촉성은 가온 필요로 분류
+  for (const id of ['dureup', 'kidneybean', 'asparagus', 'celery']) {
+    const r = rec.find(x => x.cropId === id);
+    assert.ok(r, id + ' 후보');
+    assert.equal(r.needHeat, true, id + ' 가온 필요');
+  }
 });
 
-test('날짜로 찾기: 가온(열풍기) 모드에는 겨울~봄 시설작물(상추·배추 등)이 추가되고 주키니가 2월 중 파종으로 잡힌다', () => {
-  const rec = C.recommendByDate('2026-12-20', cropsData.crops, market, { heating: 'heated', region: 'central' });
+test('날짜로 찾기: 가온(열풍기) 2026-12-19 — 감자·브로콜리·셀러리·고수·두릅 순으로 추천', () => {
+  const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'heated', region: 'central' });
   const ids = rec.map(r => r.cropId);
-  assert.ok(ids.includes('lettuce'));
-  assert.ok(ids.includes('zucchini'));
-  const z = rec.find(r => r.cropId === 'zucchini');
-  assert.equal(C.ymd(z.sow), '2026-12-20');
-  assert.ok(z.harvestEnd <= z.deadline);
+  for (const id of ['potato', 'broccoli', 'celery', 'cilantro', 'dureup']) assert.ok(ids.includes(id), id);
+  assert.equal(rec[0].cropId, 'potato');
+  assert.equal(rec[0].formName, '겨울재배');
+  for (const r of rec) assert.equal(r.needHeat, false);
+  // 가온을 켜면 두릅 정아삽 촉성도 둘러볼 수 있다
+  const du = rec.find(r => r.cropId === 'dureup');
+  assert.equal(du.needHeat, false);
 });
 
-test('날짜로 찾기: 파종기를 벗어난 날짜는 기본 제외, allowOutOfWindow면 표시', () => {
-  const base = C.recommendByDate('2027-02-01', cropsData.crops, market, { heating: 'heated', region: 'central' });
-  const allow = C.recommendByDate('2027-02-01', cropsData.crops, market, { heating: 'heated', region: 'central', allowOutOfWindow: true });
-  assert.ok(allow.length >= base.length);
-  assert.ok(allow.some(r => r.outOfWindow === true));
-  assert.ok(base.every(r => !r.outOfWindow));
+test('날짜로 찾기: 정렬 토글 — 기본 추천순은 점수, 마감 여유순은 여유일 내림차순', () => {
+  const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'heated', region: 'central' });
+  const inWin = rec.filter(r => !r.outOfWindow);
+  for (let i = 1; i < inWin.length; i += 1) {
+    assert.ok(inWin[i - 1].hasPrice === inWin[i].hasPrice);
+    assert.ok(inWin[i - 1].score >= inWin[i].score, '추천순 점수 내림차순');
+  }
+  const margin = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'heated', region: 'central', sort: 'margin' });
+  const mInWin = margin.filter(r => !r.outOfWindow);
+  for (let i = 1; i < mInWin.length; i += 1) assert.ok(mInWin[i - 1].marginDays >= mInWin[i].marginDays, '여유순 여유일 내림차순');
+  assert.equal(mInWin[0].cropId, 'kidneybean'); // 여유 41일
+  assert.equal(mInWin[0].marginDays, 41);
+  assert.notEqual(rec[0].cropId, 'kidneybean'); // 기본 추천순에서는 저단가 강낭콩이 1위가 아니다
+});
+
+test('날짜로 찾기: 허용폭 기본 ±7일 — 벗어난 작물은 allowOutOfWindow 쪽에서만 보인다', () => {
+  const base = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central' });
+  const allow = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central', allowOutOfWindow: true });
+  assert.ok(allow.length > base.length);
+  assert.ok(base.every(r => Math.abs(r.windowDiff) <= 7));
+  assert.ok(allow.some(r => Math.abs(r.windowDiff) > 7 && r.outOfWindow));
+  // 12/19 기준 파슬리(1월 1일 시작 = 13일 전 등)는 기본 목록에 없고 허용 밖에서만 보인다
+  assert.ok(!base.some(r => r.cropId === 'parsley'));
+  assert.ok(allow.some(r => r.cropId === 'parsley' && r.outOfWindow && Math.abs(r.windowDiff) > 7));
+  // 허용폭을 30일로 넓히면 기본 목록에도 들어온다(예전 동작과 구분)
+  const wide = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central', toleranceDays: 30 });
+  assert.ok(wide.some(r => r.cropId === 'parsley' && r.outOfWindow && Math.abs(r.windowDiff) <= 30));
+  assert.ok(wide.every(r => Math.abs(r.windowDiff) <= 30));
+});
+
+test('한겨울 무가온(12~2월) 판정: 내한성 작물은 무가온 가능, 두릅·강낭콩·아스파라거스 촉성은 가온 필요', () => {
+  const T = C.mk(2026, 12, 19);
+  for (const c of ['godeulppagi', 'cilantro', 'naengi', 'spinach', 'lettuce', 'dallae', 'yeolmu', 'bomdong']) {
+    const crop = byId(c);
+    assert.equal(crop.coldHardy, true, c + ' 내한성');
+  }
+  // 작형 단위 보정
+  assert.equal(byId('dureup').forms.find(f => f.name.includes('정아삽')).winter, false);
+  assert.equal(byId('asparagus').forms.find(f => f.name.includes('촉성')).winter, false);
+  assert.equal(byId('godeulppagi').forms.find(f => f.name.includes('하우스무가온')).winter, true);
+  assert.equal(byId('cilantro').forms.find(f => f.name.includes('가을~겨울')).winter, true);
+  // isWinterSpan: 한겨울(12/1~2/28)과 15일 이상 겹치면 겨울
+  assert.equal(C._internal.isWinterSpan(335, 60), true);
+  assert.equal(C._internal.isWinterSpan(120, 200), false);
+  // 실제 후보: 무가온·중부 12/19
+  const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central' });
+  assert.equal(rec.find(r => r.cropId === 'dureup').needHeat, true);
+  assert.equal(rec.find(r => r.cropId === 'kidneybean').needHeat, true);
+  assert.ok(rec.filter(r => !r.needHeat).every(r => ['cilantro', 'potato', 'carrot'].includes(r.cropId)));
+  // 공식 파종기를 벗어난 작물도 보기: 무가온 가능(needHeat false)은 내한성 엽채·근채·산채 위주
+  const allow = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central', allowOutOfWindow: true });
+  const hardy = allow.filter(r => !r.needHeat);
+  const hardyIds = new Set(hardy.map(r => r.cropId));
+  for (const id of ['spinach', 'lettuce', 'godeulppagi', 'yeolmu', 'gat', 'kale', 'carrot', 'radish', 'napa']) assert.ok(hardyIds.has(id), id + ' 무가온 가능');
+  const heatIds = new Set(allow.filter(r => r.needHeat).map(r => r.cropId));
+  for (const id of ['zucchini', 'cucumber', 'tomato', 'watermelon', 'eggplant', 'kidneybean']) assert.ok(heatIds.has(id), id + ' 가온 필요');
 });
 
 test('날짜로 찾기: 같은 날 남부와 북부·강원의 여유일이 다르다(마감선 이동)', () => {
@@ -356,11 +484,11 @@ test('데이터: 정산 가격 정보로 새로 연결한 작물이 60종 이상
     assert.match(s.sourceLabel, /정산 가격/);
     assert.ok(s.label && s.label.includes('정산 5개년'), k + ' ' + s.label);
   }
-  // 표본이 너무 드문 품목(영지버섯·오미자)은 연결하지 않았다
+  // 표본이 너무 드문 품목(영지버섯·오미자)은 연결하지 않았다 — 오미자는 노지 작형만 있어 목록에서도 뺐다
   assert.equal(byId('reishi').market, null);
-  assert.equal(byId('omija').market, null);
+  assert.equal(byId('omija'), undefined);
   // 새로 연결한 대표 작물
-  for (const id of ['godeulppagi', 'cilantro', 'naengi', 'spinach', 'lettuce', 'romaine', 'scallion', 'chive', 'potato', 'eggplant', 'garlic', 'sweetpotato']) {
+  for (const id of ['godeulppagi', 'cilantro', 'naengi', 'spinach', 'lettuce', 'romaine', 'chive', 'potato', 'eggplant', 'garlic', 'sweetpotato']) {
     const c = byId(id);
     assert.ok(c.market && market[c.market], id + ' 시장 통계 연결');
     const s = C.marketSeries(market[c.market], 'normal');
@@ -369,16 +497,33 @@ test('데이터: 정산 가격 정보로 새로 연결한 작물이 60종 이상
   }
 });
 
-test('마감선: 고들빼기·고수·냉이·시금치 — 정산 통계로 시장 기준 마감선을 계산한다', () => {
-  for (const id of ['godeulppagi', 'cilantro', 'naengi', 'spinach']) {
+test('마감선: 고들빼기·고수·냉이·시금치 — 반입량+가격 하락 교차로 마감선을 계산한다', () => {
+  for (const [id, hint] of [['godeulppagi', '하우스무가온'], ['cilantro', '가을~겨울'], ['naengi', '촉성'], ['spinach', '가을']]) {
     const c = byId(id);
-    const p = C.planCrop(c, market[c.market], { heating: 'unheated', region: 'central', today: TODAY });
-    assert.ok(p.ok, id);
-    assert.ok(p.series, id + ' series');
-    assert.equal(p.deadlineBasis, 'market-weak', id + ' ' + p.deadlineBasis);
-    assert.match(p.deadlineSource, /순별 평균가격/);
-    assert.ok(p.pressure && p.pressure.length === 12, id + ' pressure');
+    const form = c.forms.find(f => f.name.includes(hint));
+    assert.ok(form, id + ' ' + hint);
+    const tmpl = C.formTemplate(form);
+    const dl = C.findDeadline(form, tmpl, C.marketSeries(market[c.market], 'normal'));
+    assert.equal(dl.basis, 'market-weak', id + ' ' + dl.basis);
+    assert.equal(dl.method, 'cross', id + ' ' + dl.method);
+    assert.match(dl.source, /반입량/);
+    assert.match(dl.source, /순별 평균가격/);
+    assert.ok(dl.maxPrice > 0 && dl.deadlinePrice > 0);
   }
+  const g = byId('godeulppagi');
+  const gm = C.formTemplate(g.forms.find(f => f.name.includes('하우스무가온')));
+  const gd = C.findDeadline(g.forms[0], gm, C.marketSeries(market.godeulppagi, 'normal'));
+  assert.equal(C.mdOfDoy(gd.doy), '12/31');
+  assert.equal(gd.weakStart, '1/1');
+
+  // 후보 계산에도 시장 기준 마감선이 붙는다(고수·냉이 등)
+  const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central' });
+  const co = rec.find(r => r.cropId === 'cilantro');
+  assert.equal(co.deadlineBasis, 'market-weak');
+  assert.equal(co.deadlineMethod, 'cross');
+  assert.match(co.deadlineSource, /반입량/);
+  assert.ok(co.deadlineVolumeRatio > 0);
+  assert.equal(co.weakStart, '2/21');
 });
 
 test('안내문: 고들빼기·고수 설명에서 “아직 연결되지 않아” 문구가 사라졌다', () => {
@@ -441,14 +586,18 @@ test('날짜로 찾기: 후보마다 재배 적기·수확기 시세·마감선 
       assert.ok(/2021~2025|평년/.test(r.price.normalName), r.cropName + ' 기준 시리즈');
     }
   }
-  // 통계가 없는 작물(조)은 시세 요약 없이 공식 성출하기 기준으로 남는다
-  const out = C.recommendByDate('2027-05-01', cropsData.crops, market, { heating: 'heated', region: 'central', allowOutOfWindow: true });
-  const jo = out.find(r => r.cropName === '조');
-  assert.ok(jo, '조 후보');
-  assert.equal(jo.price, null);
-  assert.equal(jo.series, null);
-  assert.equal(jo.deadlineBasis, 'official-peak');
-  assert.ok(jo.official.harvest);
+  // 경락가 통계가 없는 작물(파프리카: 반입량만 있음)은 시세 요약 없이 공식 성출하기 기준으로 남는다
+  const out = C.recommendByDate('2027-02-10', cropsData.crops, market, { heating: 'heated', region: 'central', allowOutOfWindow: true });
+  const pa = out.find(r => r.cropName === '파프리카');
+  assert.ok(pa, '파프리카 후보');
+  assert.equal(pa.price, null);
+  assert.ok(pa.series, '반입량 시리즈는 있음');
+  assert.equal(pa.deadlineBasis, 'official-peak');
+  assert.ok(pa.official.harvest);
+  // 시세 데이터가 없는 작물은 시세 확인 작물 뒤로 배치된다
+  const idxP = out.indexOf(pa);
+  assert.ok(out.slice(idxP + 1).every(r => r.needHeat || !r.hasPrice || r.outOfWindow), '파프리카 앞에 시세 확인 작물');
+  assert.ok(out.filter(r => r.outOfWindow && r.hasPrice).every(r => out.indexOf(r) < idxP), '같은 조건 시세 작물이 앞');
 });
 
 test('앞으로의 방향: 주키니(무가온·중부, 12/19)는 지금 심기 좋음 — 파종 마감일 2/21, 공식 파종기 안, 4~6월 수확기 시세·마감선 근거', () => {
@@ -468,13 +617,13 @@ test('앞으로의 방향: 주키니(무가온·중부, 12/19)는 지금 심기 
   assert.ok(d.target.officialSow.end >= C.mk(2027, 2, 21), '공식 파종기 종료가 파종 마감일 이후');
   assert.ok(d.price && d.price.avg > 0);
   assert.equal(d.bestPeriod.label, '3월 상순');
-  assert.equal(d.deadline.basis, 'market-weak');
-  assert.equal(d.deadline.weakStart, '7/1');
-  assert.ok(d.deadline.maxPrice > 0 && d.deadline.weakPrice > 0);
+  // 조숙재배는 성출하기 종료 뒤 반입량 급증+가격 20% 하락 교차점이 없어 공식 성출하기 종료(6/30)를 마감선으로 쓴다
+  assert.equal(d.deadline.basis, 'official-peak');
+  assert.equal(d.deadline.weakStart, null);
   assert.ok(d.bestByPrice && d.bestByPrice.avg > 0 && d.bestByPrice.unit === '원/kg');
 });
 
-test('앞으로의 방향: 냉이(무가온·중부, 12/19)는 파종 마감일이 지나 다음 해 촉성재배 8/28경 시기를 안내한다', () => {
+test('앞으로의 방향: 냉이(무가온·중부, 12/19)는 파종 마감일이 지나 다음 해 촉성재배 9/7경 시기를 안내한다', () => {
   const c = byId('naengi');
   const d = C.cropDirection(c, market[c.market], { heating: 'unheated', region: 'central', today: TODAY });
   assert.equal(d.ok, true);
@@ -482,11 +631,12 @@ test('앞으로의 방향: 냉이(무가온·중부, 12/19)는 파종 마감일�
   assert.equal(d.cur.startPassed, true);
   assert.ok(d.cur.sowPassedDays > 0);
   assert.equal(d.target.formName, '촉성재배');
-  assert.equal(C.ymd(d.target.sow), '2027-08-28');
+  assert.equal(C.ymd(d.target.sow), '2027-09-07');
   assert.equal(d.target.yearsAhead, 1);
   assert.equal(d.target.needHeat, false);
   assert.ok(d.price && d.price.avg > 0);
   assert.equal(d.deadline.basis, 'market-weak');
+  assert.equal(d.deadline.weakStart, '3/11');
 });
 
 test('앞으로의 방향: 가온(열풍기)으로 바꾸면 주키니 반촉성재배가 지금 가능하고, 무가온에서 반촉성재배를 고르면 가온 필요로 안내한다', () => {
@@ -506,17 +656,19 @@ test('앞으로의 방향: 가온(열풍기)으로 바꾸면 주키니 반촉성
   assert.equal(dT.status, 'heat');
 });
 
-test('앞으로의 방향: 시세 통계가 없는 작물(밀)은 시세 없이 농사로 공식 성출하기 기준", 마감선만 제시한다', () => {
-  const c = byId('wheat');
-  const d = C.cropDirection(c, null, { heating: 'unheated', region: 'central', today: TODAY });
+test('앞으로의 방향: 경락가 통계가 없는 작물(파프리카)은 시세 없이 농사로 공식 성출하기 기준 마감선만 제시한다', () => {
+  const c = byId('paprika');
+  const d = C.cropDirection(c, market[c.market], { heating: 'unheated', region: 'central', today: TODAY });
   assert.equal(d.ok, true);
-  assert.equal(d.hasMarket, false);
+  assert.equal(d.hasMarket, true);
   assert.equal(d.hasPrice, false);
   assert.equal(d.price, null);
   assert.equal(d.bestPeriod, null);
   assert.equal(d.deadline.basis, 'official-peak');
-  assert.equal(d.status, 'next');
+  assert.equal(d.status, 'heat');
   assert.ok(d.target.official.harvest);
+  // 시장 통계 자체가 없는 영지버섯은 1년 역산 대상이 아니다
+  assert.equal(C.cropDirection(byId('reishi'), null, { heating: 'unheated', region: 'central', today: TODAY }).ok, false);
 });
 
 test('안정성: 모든 작물 cropDirection이 예외 없이 결과를 낸다(가온/무가온, 3개 권역, 5개 날짜)', () => {
@@ -538,37 +690,36 @@ test('안정성: 모든 작물 cropDirection이 예외 없이 결과를 낸다(�
       }
     }
   }
-  assert.ok(okCount > 2000, 'ok ' + okCount);
+  assert.ok(okCount > 1500, 'ok ' + okCount);
   assert.ok(notOk > 0, '시기 수치가 없는 작물은 not ok');
 });
 
-test('첫 화면 바로가기: shortcutNowCrops는 오늘 조건에서 status now인 후보를 여유일 순으로 limit개 고른다', () => {
+test('첫 화면 바로가기: shortcutNowCrops는 오늘 추천순 후보(가온 불필요·공식 파종기 안)를 limit개 고른다', () => {
+  // 2026-12-19 무가온·중부: 고수·감자·당근 3종(모두 내한성·적기 안)
+  const un = C.shortcutNowCrops(cropsData.crops, market, { heating: 'unheated', region: 'central', today: TODAY, limit: 5 });
+  assert.deepEqual(un.map(x => x.cropId), ['cilantro', 'potato', 'carrot']);
+  assert.equal(un.length, 3);
+  for (let i = 1; i < un.length; i += 1) assert.ok(un[i - 1].score >= un[i].score);
+  assert.ok(!un.some(x => x.cropId === 'dureup' || x.cropId === 'kidneybean'));
+  assert.equal(un[0].avg, 7897);
+  assert.equal(un[0].deadline, '2027-02-20');
+  // 2026-12-19 가온·중부: 감자·브로콜리·셀러리·고수·두릅(상위 5)
+  const he = C.shortcutNowCrops(cropsData.crops, market, { heating: 'heated', region: 'central', today: TODAY, limit: 5 });
+  assert.deepEqual(he.map(x => x.cropId), ['potato', 'broccoli', 'celery', 'cilantro', 'dureup']);
+  for (let i = 1; i < he.length; i += 1) assert.ok(he[i - 1].score >= he[i].score);
+  // 3개 권역 모두 후보는 오늘 날짜로 찾기의 가온 불필요·공식 파종기 안 후보와 같은 목록에서 나온다
   for (const heating of ['unheated', 'heated']) {
     for (const region of ['central', 'south', 'north']) {
       const list = C.shortcutNowCrops(cropsData.crops, market, { heating, region, today: TODAY, limit: 5 });
-      assert.equal(list.length, 5, heating + ' ' + region);
-      const ids = new Set(list.map(x => x.cropId));
-      assert.equal(ids.size, list.length, '중복 없음');
-      for (let i = 0; i < list.length; i += 1) {
-        const it = list[i];
-        const c = byId(it.cropId);
-        assert.ok(c, it.cropId);
-        const d = C.cropDirection(c, c.market ? market[c.market] : null, { heating, region, today: TODAY });
-        assert.equal(d.ok, true, it.cropId);
-        assert.equal(d.status, 'now', it.cropId + ' 는 지금 심기 좋음이어야 함');
-        assert.equal(it.formName, d.formName, it.cropId + ' 작형');
-        assert.equal(it.avg, d.price ? d.price.avg : null, it.cropId + ' 수확기 평균');
-        if (i > 0) assert.ok(list[i - 1].marginDays >= it.marginDays, '여유일 내림차순');
+      const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating, region, today: TODAY });
+      const want = rec.filter(r => !r.needHeat && !r.outOfWindow).slice(0, 5).map(r => r.cropId);
+      assert.deepEqual(list.map(x => x.cropId), want, heating + ' ' + region);
+      for (const it of list) {
+        const r = rec.find(x => x.cropId === it.cropId);
+        assert.ok(r && !r.needHeat && !r.outOfWindow, it.cropId);
+        assert.equal(it.formName, r.formName);
+        assert.equal(it.avg, r.price ? r.price.avg : null);
       }
     }
   }
-  // 2026-12-19 무가온 중부: 가온 필요 작물이 섞이지 않는다
-  const un = C.shortcutNowCrops(cropsData.crops, market, { heating: 'unheated', region: 'central', today: TODAY, limit: 4 });
-  assert.equal(un.length, 4);
-  assert.ok(un.every(x => x.cropId !== 'zucchini' || x.formName !== '반촉성재배'));
-  assert.equal(un[0].cropId, 'dureup');
-  // 날짜로 찾기 오늘 후보의 상위(가온 불필요·파종기 안)와 같은 출처
-  const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central' });
-  const topRecIds = rec.filter(r => !r.needHeat && !r.outOfWindow).slice(0, 4).map(r => r.cropId);
-  assert.deepEqual(un.map(x => x.cropId), topRecIds);
 });

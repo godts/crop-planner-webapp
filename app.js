@@ -18,7 +18,7 @@
     tab: 'crop', heating: 'unheated', region: 'central',
     cropId: 'zucchini', formIndex: null, custom: null,
     grp: '전체', q: '',
-    date: CC.ymd(CC.addDays(TODAY, 1)), allowOut: false,
+    date: CC.ymd(CC.addDays(TODAY, 1)), allowOut: false, dateSort: 'recommend',
     dateShowAll: false, dateSig: '',
     timeline: [], seriesWhich: 'normal', gran: 'month',
     lastCands: [],
@@ -99,23 +99,23 @@
     const off = r.official || {};
     const offTx = off.sow || off.plant || off.nursery || '';
     let fit;
-    if (r.outOfWindow) fit = `공식 파종기 벗어남 ${r.windowDiff > 0 ? '+' : ''}${r.windowDiff}일`;
+    if (r.outOfWindow) fit = `공식 파종기 ${r.windowDiff > 0 ? '종료 ' + r.windowDiff + '일 후' : '시작 ' + (-r.windowDiff) + '일 전'}${r.withinTolerance ? ' (허용 ±7일 이내)' : ' (벗어남)'} (${offTx})`;
     else if (r.windowDiff === 0) fit = `공식 파종기 안 (${offTx})`;
     else if (r.windowDiff < 0) fit = `공식 파종기 시작 ${-r.windowDiff}일 전 (${offTx})`;
     else fit = `공식 파종기 종료 ${r.windowDiff}일 후 (${offTx})`;
     const winterNote = r.needHeat ? ' · 가온 필요'
-      : ((r.coldHardy && (r.notes || []).some(n => /무가온 겨울/.test(n))) ? ' · 내한성 있어 무가온 겨울 가능' : '');
+      : ((r.winterCapable && r.winter) ? ' · 내한성 있어 무가온 겨울 가능' : '');
     rows.push(`<span class="cr"><b>적기</b>${esc(fit + winterNote)}</span>`);
     if (r.price) {
       const p = r.price;
-      rows.push(`<span class="cr"><b>수확기 시세</b>${esc(p.normalName)} 평균 <b>${won(p.avg)}${esc(p.unit)}</b> · 최고 ${esc(p.peak.label)} ${won(p.peak.price)}${esc(p.unit)}${p.trend ? ' · ' + esc(trendPhrase(p.trend, false)) : ''}</span>`);
+      rows.push(`<span class="cr"><b>수확기 시세</b>${esc(p.normalName)} 평균 <b>${won(p.avg)}${esc(p.unit)}</b>${r.priceAdvPct != null ? ` (연평균 대비 ${r.priceAdvPct > 0 ? '+' : ''}${esc(String(r.priceAdvPct))}%)` : ''} · 최고 ${esc(p.peak.label)} ${won(p.peak.price)}${esc(p.unit)}${p.trend ? ' · ' + esc(trendPhrase(p.trend, false)) : ''}</span>`);
     } else {
       rows.push(`<span class="cr"><b>수확기 시세</b>${r.series ? '경락가 통계 부족' : '도매시장 통계 없음'} — 공식 성출하기 기준</span>`);
     }
     if (r.deadlineBasis === 'market-weak' && r.weakStart) {
-      rows.push(`<span class="cr"><b>마감선</b>${esc(r.weakStart)}부터 ${r.price ? esc(normalShort(r.price.normalName)) + ' ' : ''}순별 평균가가 최고가의 75% 아래로 2순 연속 내려가기 직전</span>`);
+      rows.push(`<span class="cr"><b>마감선</b>${esc(r.weakStart)}부터 ${esc(r.deadlineSource || '평년 순별 반입량이 늘고 순별 평균가격이 고점 대비 내려가는 지점 직전')}</span>`);
     } else {
-      rows.push(`<span class="cr"><b>마감선</b>${r.series && r.deadlineBasis === 'official-peak' ? '뚜렷한 가격 하락 구간이 없어 ' : ''}농사로 공식 성출하기 종료 기준</span>`);
+      rows.push(`<span class="cr"><b>마감선</b>${r.series && r.deadlineBasis === 'official-peak' ? '뚜렷한 반입량 급증·가격 하락 교차점이 없어 ' : ''}농사로 공식 성출하기 종료 기준</span>`);
     }
     return `<span class="c-reasons" hidden>${rows.join('')}</span>`;
   }
@@ -126,7 +126,7 @@
     else if (r.windowDiff === 0) parts.push('적기');
     else if (r.windowDiff < 0) parts.push(`적기 ${-r.windowDiff}일 전`);
     else parts.push(`적기 ${r.windowDiff}일 후`);
-    if (r.price) parts.push(`평년 ${won(r.price.avg)}${r.price.unit}`);
+    if (r.price) parts.push(`평년 ${won(r.price.avg)}${r.price.unit}${r.priceAdvPct != null ? ` (연평균 대비 ${r.priceAdvPct > 0 ? '+' : ''}${r.priceAdvPct}%)` : ''}`);
     else parts.push(r.series ? '시세 통계 부족' : '시세 없음');
     parts.push(`${CC.mdd(r.deadline)} 마감`);
     return parts.join(' · ');
@@ -365,18 +365,26 @@
         v: `${esc(d.bestPeriod ? d.bestPeriod.normalName : p.normalName)} 기준 — ${best}이 작형 수확기(${CC.mdd(t.harvestStart)}~${CC.mdd(t.harvestEnd)}) 평균은 <b>${won(p.avg)}${esc(p.unit)}</b>${p.peak ? ` · 최고 ${esc(p.peak.label)} ${won(p.peak.price)}${esc(p.unit)}` : ''}${tr ? ` · ${esc(tr)}` : ''}.`,
       });
     } else {
-      rows.push({ k: '시세', v: d.hasMarket ? '이 작물은 도매시장 반입량 통계만 있고 경락가 통계가 없어 시세 근거를 쓰지 않았습니다.' : '공개 도매시장 경락가 통계가 없는 작물(99종 중 11종)이라 시세 근거를 쓰지 않았습니다.' });
+      const noMk = crops.filter(c => !c.market || !market[c.market] || !(CC.marketSeries(market[c.market], 'normal') || {}).priceUnit).length;
+      rows.push({ k: '시세', v: d.hasMarket ? '이 작물은 도매시장 반입량 통계만 있고 경락가 통계가 없어 시세 근거를 쓰지 않았습니다.' : `공개 도매시장 경락가 통계가 없는 작물(${crops.length}종 중 ${noMk}종)이라 시세 근거를 쓰지 않았습니다.` });
     }
     const dl = d.deadline || {};
     const TD = dt => (t.yearsAhead > 0 ? `${dt.getUTCFullYear()}년 ` : '') + CC.koDate(dt);
     if (dl.basis === 'market-weak' && dl.weakStart) {
       const u = d.price ? d.price.unit : (d.bestPeriod ? d.bestPeriod.unit : '');
-      rows.push({
-        k: '마감선',
-        v: `${esc(normalShort(d.price ? d.price.normalName : ''))} 순별 평균가가 최고 ${won(dl.maxPrice)}${esc(u)}의 75% 아래(${won(dl.weakPrice)}${esc(u)})로 2순 연속 내려가기 시작하는 <b>${esc(dl.weakStart)}</b> 직전을 마감선(${TD(t.deadline)})으로 계산했습니다 — 노지 출하량이 늘며 값이 꺾이는 시점입니다.`,
-      });
+      if (dl.method === 'cross') {
+        rows.push({
+          k: '마감선',
+          v: `${esc(normalShort(d.price ? d.price.normalName : ''))} 순별 반입량이 늘고(노지 출하 압력) 순별 평균가격이 고점 ${won(dl.maxPrice)}${esc(u)} 대비 20% 이상 내려가는(<b>${won(dl.weakPrice)}${esc(u)}</b>) 교차점인 <b>${esc(dl.weakStart)}</b> 직전을 마감선(${TD(t.deadline)})으로 계산했습니다. 비수기 물량 극소 구간은 제외했습니다.`,
+        });
+      } else {
+        rows.push({
+          k: '마감선',
+          v: `${esc(normalShort(d.price ? d.price.normalName : ''))} 순별 평균가격이 고점 ${won(dl.maxPrice)}${esc(u)} 대비 25% 아래(${won(dl.weakPrice)}${esc(u)})로 2순 연속 내려가기 시작하는 <b>${esc(dl.weakStart)}</b> 직전을 마감선(${TD(t.deadline)})으로 계산했습니다. 비수기 물량 극소 구간은 제외했습니다.`,
+        });
+      }
     } else if (d.hasPrice) {
-      rows.push({ k: '마감선', v: `가격이 최고가의 75% 아래로 2순 연속 내려가는 구간이 뚜렷하지 않아 농사로 공식 성출하기 종료를 마감선(${TD(t.deadline)})으로 계산했습니다.` });
+      rows.push({ k: '마감선', v: `반입량 급증과 가격 하락이 겹치는 교차점이 뚜렷하지 않아 농사로 공식 성출하기 종료를 마감선(${TD(t.deadline)})으로 계산했습니다.` });
     } else {
       rows.push({ k: '마감선', v: `공개 도매시장 경락가 통계가 없어 농사로 표준영농작업력의 성출하기(수확기) 종료를 기준으로 마감선(${TD(t.deadline)})을 계산했습니다.` });
     }
@@ -430,7 +438,7 @@
     if (p.startPassed) warn.push(`<div class="warnline"><b>파종 시기가 지났습니다</b> — 이 작형의 파종 마감일(계산값)이 ${p.sowPassedDays}일 전입니다. ‘직접 보정’에서 생육일수를 줄이거나 마감일을 늦춰 다시 계산하거나, 아래 다른 작형을 고르세요.</div>`);
     if (p.alignment === 'early') warn.push(`<div class="warnline ok">농사로 공식 파종기보다 <b>${p.alignDays}일 이릅니다</b> (${esc(p.official.sow || p.official.plant || '-')}). 노지 출하 전에 끝내려면 이만큼 앞당겨야 한다는 뜻입니다.</div>`);
     if (p.alignment === 'late') warn.push(`<div class="warnline">농사로 공식 파종기보다 <b>${p.alignDays}일 늦습니다</b> (${esc(p.official.sow || p.official.plant || '-')}). 마감선 안에 들어오는지 다시 확인하세요.</div>`);
-    if (p.deadlineBasis === 'official-peak') warn.push(`<div class="warnline">${crop.market ? '도매시장 통계에서 가격이 뚜렷하게 내려가는 구간을 찾지 못해' : '이 작물은 도매시장 통계가 없어'} 마감선을 <b>${esc(p.deadlineSource)}</b>로 잡았습니다.</div>`);
+    if (p.deadlineBasis === 'official-peak') warn.push(`<div class="warnline">${crop.market ? '도매시장 통계에서 반입량 급증과 가격 하락이 겹치는 교차점을 찾지 못해' : '이 작물은 도매시장 통계가 없어'} 마감선을 <b>${esc(p.deadlineSource)}</b>로 잡았습니다.</div>`);
     if (p.noSowInfo) warn.push(`<div class="warnline"><b>파종·정식 시기 수치가 없는 작형</b>입니다(다년생 산채·약초 등 수확기만 표기). 생육일수 70일 기본값으로 계산했으니 ‘직접 보정’에서 실제 생육일수를 넣으세요.</div>`);
     if (typeof state.formIndex !== 'number' && p.alternates) {
       const skipped = p.alternates.find(a => a.formIndex !== p.formIndex && a.startPassed && a.feasible === false) || p.alternates.find(a => a.formIndex < p.formIndex && a.startPassed);
@@ -723,9 +731,10 @@
     $('#dateInput').value = state.date;
     $('#allowOut').checked = state.allowOut;
     $('#dateCondHint').textContent = `${CC.HEAT_LABEL[state.heating]} · ${CC.REGION_LABEL[state.region]} 기준 — 이 날 하우스가 비면 바로 파종(정식)할 수 있다고 보고 계산합니다.`;
-    const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut });
+    $$('#dateSort button').forEach(b => b.classList.toggle('on', b.dataset.v === state.dateSort));
+    const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut, sort: state.dateSort });
     state.lastCands = rec;
-    const sig = [state.date, state.heating, state.region, state.allowOut ? 1 : 0].join('|');
+    const sig = [state.date, state.heating, state.region, state.allowOut ? 1 : 0, state.dateSort].join('|');
     if (state.dateSig !== sig) { state.dateSig = sig; state.dateShowAll = false; }
     $('#candCount').textContent = `${rec.length}개`;
     const box = $('#candList');
@@ -883,7 +892,9 @@
     const items = [
       ...DATA.meta.sources,
       `지금 앱에는 ${crops.length}종이 들어 있습니다. 농사로 표준영농작업력에 오른 채소·특용·약용·산채·식량작목을 빠짐없이 넣고, 그 목록에 없는 고수·달래·열무·봄동·케일·참나물·세발나물·돌나물은 농업기술길잡이·농촌진흥청 그린매거진·한국임업진흥원 매뉴얼·도 농업기술원 자료로 보탰습니다.`,
-      '마감선 계산: 도매시장 통계가 있는 작물은 순별 평균가격이 최고가의 75% 아래로 2순 연속 내려가기 직전(또는 공식 성출하기 종료)을 마감선으로 봅니다.',
+      '마감선 계산: 도매시장 통계가 있는 작물은 공식 성출하기 종료 뒤 7순(약 70일) 안에서 순별 반입량이 늘고(최대 물량의 50% 이상 또는 직전보다 25% 이상 증가) 순별 평균가격이 작형 수확기 고점 대비 20% 이상 내려가는 교차점 직전을 마감선으로 봅니다. 가격 0·물량 극소(최대의 10% 미만)·표본 부족 구간은 계산에서 빼고, 교차점이 없으면 공식 성출하기 종료를 씁니다.',
+      '추천순(날짜로 찾기 기본): 가온 불필요·공식 파종기 안 후보 중 추천 점수 = 0.55×시세(수확기 평균 경락가 수준 55% + 연평균 대비 가격 우위 45%) + 0.25×적기 적합도 + 0.20×안전 여유(30일 이상 만점). 시세 통계가 없는 작물은 시세 확인 작물 뒤로 보냅니다. ‘마감 여유순’으로 바꿔 기존처럼 여유일 큰 순으로 볼 수 있습니다.',
+      '작형: 하우스·시설 작부달력에 맞게 순수 노지(밭) 작형은 데이터에서 제거하고 시설·하우스·터널·촉성·반촉성·억제·계절(봄·여름·가을·겨울) 재배 작형만 남겼습니다. 노지 작형만 있던 작물은 목록에서 뺐습니다.',
       '권역 보정: 중부(논산) 기준, 남부는 마감 −10일·생육 5% 단축, 북부·강원은 마감 +10일·생육 8% 연장. 가온(열풍기)은 생육 10% 단축, 무가온 겨울은 내한성 작물만 가능(생육 20% 연장).',
       `정산 가격 정보 시장 통계(${settleKeys.length}종: 주키니호박·고들빼기·고수 등): 2021~2025년 매월 5·15·25일(주말·공휴일이면 다음 평일) 표본 3일/월을 전국 32개 공영도매시장 정산 자료에서 집계한 ‘표본일 하루 반입량(톤)’과 물량가중 원/kg 단가입니다.`,
     ];
@@ -892,6 +903,8 @@
 
   // ---------- 전체 렌더 ----------
   function renderAll() {
+    const foot = $('#cropTotalFoot');
+    if (foot) foot.textContent = crops.length + '종';
     if (state.tab === 'crop') renderCropPanel();
     else if (state.tab === 'date') renderDatePanel();
     else renderTimelinePanel();
@@ -933,11 +946,17 @@
       state.date = CC.ymd(CC.addDays(TODAY, +b.dataset.add)); renderDatePanel();
     });
     $('#allowOut').addEventListener('change', e => { state.allowOut = e.target.checked; renderDatePanel(); });
+    const sortBox = $('#dateSort');
+    if (sortBox) sortBox.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state.dateSort = b.dataset.v === 'margin' ? 'margin' : 'recommend';
+      renderDatePanel();
+    });
   }
   function bindTimelinePanel() {
     $('#btnTlReset').addEventListener('click', () => { state.timeline = []; renderTimelinePanel(); });
     $('#btnTlFromDate').addEventListener('click', () => {
-      const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut });
+      const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut, sort: state.dateSort });
       if (!rec.length) { alert('선택한 날짜에 파종할 수 있는 후보가 없습니다.'); return; }
       const r = rec[0];
       state.timeline.push({

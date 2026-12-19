@@ -194,34 +194,100 @@
     };
   }
 
-  /** 마감선: 노지 출하·단가 하락이 시작되는 순(p) — 기준 시리즈의 월별 가격·물량에서 찾는다 */
+  /** 마감선: 노지 출하 압력(순별 반입량 증가·고수준)과 가격 하락(고점 대비)이 겹쳐 값이 꺾이는 지점.
+   *  - 비수기 거래 공백(가격 0·물량 null/0·최대 물량의 10% 미만)은 유효 순에서 제외해 오탐을 막는다.
+   *  - 고점은 작형의 공식 수확기 시작~성출하기 종료 구간의 유효 가격 최고값으로 고정한다(없으면 전체 유효 최고값).
+   *  - 공식 성출하기 종료 다음 순부터 7순(약 70일) 안에서
+   *     ① 반입량 압력(최대 물량의 50% 이상이거나 직전 유효 순보다 25% 이상 증가)과
+   *     ② 가격 하락(고점 대비 20% 이상)이 겹치는 첫 순을 찾아 그 전날을 마감선으로 본다.
+   *  - 반입량 통계가 없으면 유효 순 기준 ‘고점 대비 25% 아래 2순 연속’으로 대체한다.
+   *  - 어느 경우에도 찾지 못하면 공식 성출하기(성출하기가 없으면 수확기) 종료.
+   */
   function findDeadline(form, template, series) {
     const anchorDoy = doy(template.anchorPeakEnd);
     const peakLabel = template.peakRange ? '성출하기 종료' : '수확기 종료(성출하기 미표기)';
     const anchorRes = { doy: anchorDoy, basis: 'official-peak', source: '농사로 표준영농작업력 ' + peakLabel };
     if (!series) return anchorRes;
-    const prices = series.periods.map(x => x.price);
-    const valid = prices.filter(x => x != null && x > 0);
-    if (valid.length < 20) return anchorRes;
-    const maxPrice = Math.max.apply(null, valid);
-    const weak = p => p != null && p < maxPrice * 0.75;
-    const anchorIdx = periodOfDoy(anchorDoy).idx;
-    // anchor 다음 순부터 한 바퀴 돌며 연속 2순 약세 찾기
-    for (let step = 1; step <= 36; step += 1) {
-      const i = (anchorIdx + step) % 36;
-      const j = (i + 1) % 36;
-      if (weak(prices[i]) && weak(prices[j])) {
-        const weakStartDoy = doyOfPeriod(i);
-        // 마감선 = 약세 시작 전날
-        const dlDoy = weakStartDoy - 1 <= 0 ? 365 : weakStartDoy - 1;
-        // 공식 성출하기 끝보다 늦으면 공식 끝을 마감선으로 (그 시기는 이미 성출기 이후)
-        const pick = cyclicDiff(dlDoy, anchorDoy) < 0 ? anchorDoy : dlDoy;
-        return {
-          doy: pick, basis: 'market-weak',
-          source: '‘' + series.normalName + '’ 순별 평균가격이 최고가의 75% 아래로 2순 연속 내려가는 구간 직전',
-          weakStart: mdOfDoy(weakStartDoy), maxPrice: Math.round(maxPrice),
-          weakPrice: Math.round(prices[i]),
-        };
+    const periods = series.periods;
+    const prices = periods.map(x => x.price);
+    const vols = periods.map(x => (x.vol != null && x.vol >= 0) ? x.vol : null);
+    const validPriceAll = prices.filter(x => x != null && x > 0);
+    if (validPriceAll.length < 12) return anchorRes;
+
+    // 반입량이 있는 시리즈인지 판단하고, 물량 극소·표본 부족 구간을 유효 순에서 제외
+    const volVals = vols.filter(x => x != null && x > 0);
+    const hasVol = volVals.length >= 12;
+    const maxVol = hasVol ? Math.max.apply(null, volVals) : 0;
+    const volFloor = hasVol ? maxVol * 0.10 : 0;
+    const valid = periods.map((x, i) => {
+      const pr = prices[i];
+      if (pr == null || !(pr > 0)) return false;
+      if (hasVol) {
+        const v = vols[i];
+        if (v == null || !(v > 0) || v < volFloor) return false;
+      }
+      return true;
+    });
+    let validCount = 0;
+    for (let i = 0; i < 36; i += 1) if (valid[i]) validCount += 1;
+    if (validCount < 10) return anchorRes;
+
+    const hsIdx = periodOfDoy(doy(template.harvestStart)).idx;
+    const anIdx = periodOfDoy(anchorDoy).idx;
+    // 고점: 공식 수확기 시작~성출하기 종료의 유효 가격 최고값
+    const winSpan = (anIdx - hsIdx + 36) % 36;
+    let peakPrice = 0;
+    for (let k = 0; k <= winSpan; k += 1) {
+      const i = (hsIdx + k) % 36;
+      if (valid[i] && prices[i] > peakPrice) peakPrice = prices[i];
+    }
+    if (!(peakPrice > 0)) for (let i = 0; i < 36; i += 1) if (valid[i] && prices[i] > peakPrice) peakPrice = prices[i];
+    const maxPrice = Math.round(peakPrice);
+    const prevValid = idx => {
+      for (let k = 1; k <= 6; k += 1) { const j = (idx - k + 36) % 36; if (valid[j]) return j; }
+      return -1;
+    };
+    const HORIZON = 7; // 약 120일(다음 성수기 하락이 아닌, 이 작형 출하가 끝나는 첫 교차점까지만)
+
+    // 1) 반입량 압력 + 가격 하락 교차 탐지 (고점은 작형 공식 수확기 구간의 최고가 고정)
+    if (hasVol) {
+      for (let step = 1; step <= HORIZON; step += 1) {
+        const i = (anIdx + step) % 36;
+        const startDoy = doyOfPeriod(i);
+        if (!valid[i]) continue;
+        const p = prices[i]; const v = vols[i];
+        const ratio = p / peakPrice; // 고점 대비 가격
+        const pj = prevValid(i);
+        const prevV = pj >= 0 ? vols[pj] : null;
+        const volHigh = v / maxVol >= 0.5; // 반입량 고수준
+        const volRise = prevV != null && prevV > 0 && v >= prevV * 1.25 && v / maxVol >= 0.25; // 반입량 급증
+        if ((volHigh || volRise) && ratio <= 0.80) {
+          const dlDoy = startDoy - 1 <= 0 ? 365 : startDoy - 1;
+          return {
+            doy: dlDoy, basis: 'market-weak', method: 'cross',
+            source: '‘' + series.normalName + '’ 순별 반입량이 늘고(노지 출하 압력) 순별 평균가격이 고점 대비 20% 이상 내려가는 교차점 직전',
+            weakStart: mdOfDoy(startDoy), maxPrice,
+            weakPrice: Math.round(p), deadlinePrice: Math.round(p),
+            volumeRatio: Math.round((v / maxVol) * 100) / 100, volumeRise: volRise,
+          };
+        }
+      }
+    } else {
+      // 2) 반입량 통계가 없을 때: 유효 순 기준 고점 대비 25% 아래 2순 연속
+      const weak = i => valid[i] && prices[i] <= peakPrice * 0.75;
+      for (let step = 1; step <= HORIZON; step += 1) {
+        const i = (anIdx + step) % 36;
+        const j = (i + 1) % 36;
+        const startDoy = doyOfPeriod(i);
+        if (weak(i) && weak(j)) {
+          const dlDoy = startDoy - 1 <= 0 ? 365 : startDoy - 1;
+          return {
+            doy: dlDoy, basis: 'market-weak', method: 'weak2',
+            source: '‘' + series.normalName + '’ 순별 평균가격이 고점 대비 25% 아래로 2순 연속 내려가는 구간 직전',
+            weakStart: mdOfDoy(startDoy), maxPrice,
+            weakPrice: Math.round(prices[i]), deadlinePrice: Math.round(prices[i]),
+          };
+        }
       }
     }
     return anchorRes;
@@ -331,30 +397,54 @@
     south: { grow: 0.95, deadlineDays: -10 }, // 남부는 노지 출하가 빨라 마감 10일 앞당김, 생육 5% 빠름
     north: { grow: 1.08, deadlineDays: +10 }, // 북부·강원은 노지 출하가 늦어 마감 10일 늦춤, 생육 8% 느림
   };
+  // 한겨울(12월 1일~2월 28일, doy 335~59) 구간 길이
+  const WINTER_START_DOY = 335; // 12/1
+  const WINTER_END_DOY = 59;    // 2/28
+  const WINTER_MIN_DAYS = 15;   // 작기 중 한겨울과 15일 이상 겹치면 겨울 재배로 본다
+  /** 시작 doy에서 spanDays일(포함) 동안 한겨울(12~2월)과 겹치는 날 수 */
+  function winterOverlapDays(startDoy, spanDays) {
+    const s = ((Math.round(startDoy) - 1) % 365 + 365) % 365 + 1;
+    const n = Math.max(0, Math.min(400, Math.round(spanDays)));
+    let count = 0;
+    for (let i = 0; i <= n; i += 1) {
+      const d = ((s - 1 + i) % 365) + 1;
+      if (d >= WINTER_START_DOY || d <= WINTER_END_DOY) count += 1;
+    }
+    return count;
+  }
+  /** 파종~수확 종료 구간이 한겨울(12~2월)과 15일 이상 겹치는가 (doy 인수) */
   function isWinterSpan(sowDoy, harvestEndDoy) {
-    // 파종~수확 종료 구간이 12월~2월 중순(겨울철)을 지나는가
-    const pts = [sowDoy, (sowDoy + harvestEndDoy) / 2, harvestEndDoy];
-    return pts.some(dn => {
-      let d = dn; while (d > 365) d -= 365; while (d <= 0) d += 365;
-      return d >= 335 || d <= 46;
-    });
+    const s = ((Math.round(sowDoy) - 1) % 365 + 365) % 365 + 1;
+    const e = ((Math.round(harvestEndDoy) - 1) % 365 + 365) % 365 + 1;
+    const span = (e - s + 365) % 365;
+    return winterOverlapDays(s, span) >= WINTER_MIN_DAYS;
+  }
+  /** 작형별 한겨울 무가온 가능 여부: form.winter(명시 보정) → 없으면 crop.coldHardy */
+  function winterCapable(crop, form) {
+    if (form && form.winter === false) return false;
+    if (form && form.winter === true) return true;
+    return !!(crop && crop.coldHardy);
   }
   function adjustFactors(crop, template, opts) {
     const region = opts.region || 'central';
     const heating = opts.heating || 'unheated';
     const rg = REGION[region] || REGION.central;
-    const sd = doy(template.baseMid); const hd = doy(template.harvestStart);
-    const winter = isWinterSpan(sd, hd);
+    const form = template && template.form;
+    // 작형 템플릿의 실제 작기 구간(파종·정식 기준 시작 ~ 수확 종료)으로 한겨울 겹침을 본다
+    const spanStart = opts.spanStart != null ? opts.spanStart : doy(template.baseStart);
+    const spanDays = opts.spanDays != null ? opts.spanDays : Math.max(0, diffDays(template.harvestEnd, template.baseStart));
+    const winter = winterOverlapDays(spanStart, spanDays) >= WINTER_MIN_DAYS;
+    const coldOk = winterCapable(crop, form);
     let heatFactor = 1;
     const notes = [];
     if (heating === 'heated') { heatFactor = 0.90; notes.push('가온(열풍기): 생육일수 10% 단축'); }
     else if (winter) {
-      if (crop.coldHardy) { heatFactor = 1.20; notes.push('무가온 겨울 작형: 생육일수 20% 연장(저온)'); }
+      if (coldOk) { heatFactor = 1.20; notes.push('무가온 겨울 작형: 생육일수 20% 연장(저온)'); }
       else notes.push('무가온으로는 겨울(12~2월) 재배가 어렵습니다 — 가온(열풍기)이 필요합니다.');
     }
     if (region === 'south') notes.push('남부: 노지 출하가 빨라 마감선 10일 앞당김, 생육 5% 단축');
     if (region === 'north') notes.push('북부·강원: 노지 출하가 늦어 마감선 10일 늦춤, 생육 8% 연장');
-    const needHeat = heating === 'unheated' && winter && !crop.coldHardy;
+    const needHeat = heating === 'unheated' && winter && !coldOk;
     return { heatFactor, regionFactor: rg.grow, deadlineShift: rg.deadlineDays, needHeat, winter, notes };
   }
 
@@ -445,8 +535,9 @@
       heating, region, coldHardy: !!crop.coldHardy,
       dates, growDays, harvestDays, nurseryDays,
       baseDays: { growDays: tmpl.growDays, harvestDays: tmpl.harvestDays, nurseryDays: tmpl.nurseryDays },
-      deadlineBasis: dl.basis, deadlineSource: dl.source, weakStart: dl.weakStart || null,
+      deadlineBasis: dl.basis, deadlineMethod: dl.method || null, deadlineSource: dl.source, weakStart: dl.weakStart || null,
       deadlineMaxPrice: dl.maxPrice || null, deadlineWeakPrice: dl.weakPrice || null,
+      deadlinePrice: dl.deadlinePrice || null, deadlineVolumeRatio: dl.volumeRatio != null ? dl.volumeRatio : null,
       adjustments: adj.notes, factors: { heat: adj.heatFactor, region: adj.regionFactor, deadlineShift: adj.deadlineShift },
       needHeat: adj.needHeat, alignment, alignDays, customApplied, feasible, noSowInfo: !!tmpl.noSowInfo,
       official: { name: form.name, sow: form.sow, plant: form.plant, harvest: form.harvest, peak: form.peak, rng: form.rng },
@@ -535,8 +626,11 @@
         sow: tCycle.sow, harvestStart: tCycle.harvestStart, harvestEnd: tCycle.harvestEnd, deadline: tCycle.deadline,
         yearsAhead: tCycle.yearsAhead, needHeat: target.needHeat, startPassed: target.startPassed,
         alignment: target.alignment, alignDays: target.alignDays, growDays: target.growDays, harvestDays: target.harvestDays,
-        deadlineBasis: dl ? dl.basis : target.deadlineBasis, weakStart: dl ? (dl.weakStart || null) : null,
+        deadlineBasis: dl ? dl.basis : target.deadlineBasis, deadlineMethod: dl ? (dl.method || null) : null,
+        weakStart: dl ? (dl.weakStart || null) : null,
         maxPrice: dl && dl.maxPrice ? dl.maxPrice : null, weakPrice: dl && dl.weakPrice ? dl.weakPrice : null,
+        deadlinePrice: dl && dl.deadlinePrice ? dl.deadlinePrice : null,
+        volumeRatio: dl && dl.volumeRatio != null ? dl.volumeRatio : null,
         daysToSow: diffDays(tCycle.sow, todayUTC),
         officialSow: off ? { start: off.start, end: off.end } : null,
         official: target.official, adjustments: target.adjustments || [],
@@ -548,14 +642,62 @@
         sow: usableUp.c.sow, harvestStart: usableUp.c.harvestStart, harvestEnd: usableUp.c.harvestEnd,
         deadline: usableUp.c.deadline, yearsAhead: usableUp.c.yearsAhead,
       } : null,
-      deadline: dl ? { basis: dl.basis, doy: dl.doy, source: dl.source, weakStart: dl.weakStart || null, maxPrice: dl.maxPrice || null, weakPrice: dl.weakPrice || null } : null,
+      deadline: dl ? { basis: dl.basis, method: dl.method || null, doy: dl.doy, source: dl.source, weakStart: dl.weakStart || null, maxPrice: dl.maxPrice || null, weakPrice: dl.weakPrice || null, deadlinePrice: dl.deadlinePrice || null, volumeRatio: dl.volumeRatio != null ? dl.volumeRatio : null } : null,
     };
   }
 
   // ---------- 날짜로 찾기 ----------
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  /** 시세 요약의 단가(원/kg 등) → kg당 가격. 무게(Kg) 표기가 없으면(원/20개 등) null */
+  function pricePerKgOf(price) {
+    if (!price || !(price.avg > 0)) return null;
+    const u = String(price.unit || '');
+    const m = u.match(/(\d+(?:\.\d+)?)\s*kg/i);
+    if (m && +m[1] > 0) return price.avg / +m[1];
+    if (/kg/i.test(u)) return price.avg; // 원/kg, 원/Kg
+    return null;
+  }
+  /** 한 후보의 추천 점수 — 시세(수확기 평균가 수준 + 연평균 대비 우위)·적기 적합도·안전 여유 */
+  function scoreRecommendation(cand, tol) {
+    const p = cand.price;
+    let priceScore = 0; let perKg = null; let advPct = null;
+    if (p && p.avg > 0) {
+      perKg = pricePerKgOf(p);
+      const level = perKg != null
+        ? clamp((Math.log10(perKg) - Math.log10(800)) / (Math.log10(12000) - Math.log10(800)), 0, 1)
+        : 0.5; // 개·상자 단위처럼 kg 환산 무게를 모르는 품목은 중간값
+      const yearAvg = (p.yearAvg && p.yearAvg > 0) ? p.yearAvg : p.avg;
+      advPct = ((p.avg - yearAvg) / yearAvg) * 100;
+      const adv = clamp((advPct + 30) / 60, 0, 1);
+      priceScore = 0.55 * level + 0.45 * adv;
+    }
+    const remain = cand.windowRemain == null ? 0.5 : cand.windowRemain;
+    const fitScore = cand.windowDiff === 0
+      ? 0.6 + 0.4 * remain
+      : Math.max(0, 0.5 - Math.abs(cand.windowDiff) / (2 * tol + 2));
+    const marginScore = clamp(cand.marginDays / 30, 0, 1);
+    const score = 0.55 * priceScore + 0.25 * fitScore + 0.20 * marginScore;
+    return {
+      score: Math.round(score * 1000) / 1000, priceScore: Math.round(priceScore * 1000) / 1000,
+      fitScore: Math.round(fitScore * 1000) / 1000, marginScore: Math.round(marginScore * 1000) / 1000,
+      advPct: advPct == null ? null : Math.round(advPct * 10) / 10,
+      perKg: perKg == null ? null : Math.round(perKg),
+    };
+  }
+  /** 작형 하나를 고를 때: 추천순이면 점수 우선(같은 가온·적기 조건 안에서), 여유순이면 여유일 우선 */
+  function betterCandidate(cand, best, sortMode) {
+    if (cand.needHeat !== best.needHeat) return !cand.needHeat;
+    if (cand.outOfWindow !== best.outOfWindow) return !cand.outOfWindow;
+    if (sortMode === 'margin') return cand.marginDays > best.marginDays;
+    if (cand.hasPrice !== best.hasPrice) return cand.hasPrice;
+    if (cand.score !== best.score) return cand.score > best.score;
+    return cand.marginDays > best.marginDays;
+  }
+
   /** recommendByDate(dateStr, crops, market, opts) → 그 날 하우스가 비면 심을 수 있는 후보
-   * opts: {heating, region, today, toleranceDays(기본 30), allowOutOfWindow(bool)}
-   * 반환: 후보 배열(여유일 내림차순, 가온 필요 작물은 뒤로)
+   * opts: {heating, region, today, toleranceDays(기본 7), allowOutOfWindow(bool), sort:'recommend'(기본)|'margin'}
+   * 기본 추천순: 가온 불필요 → 공식 파종기 안 → 시세 확인 작물 → 시세(수확기 평균가·연평균 대비 우위)·적기 적합도·안전 여유 점수
+   * sort:'margin' 이면 예전처럼 마감선 여유일 내림차순.
    */
   function recommendByDate(dateStr, crops, market, opts) {
     opts = opts || {};
@@ -563,7 +705,8 @@
     if (isNaN(D0)) return [];
     const heating = opts.heating || 'unheated';
     const region = opts.region || 'central';
-    const tol = opts.toleranceDays == null ? 30 : opts.toleranceDays;
+    const tol = opts.toleranceDays == null ? 7 : opts.toleranceDays;
+    const sortMode = opts.sort === 'margin' ? 'margin' : 'recommend';
     const out = [];
     const dDoy = doy(D0);
     for (const crop of crops) {
@@ -575,33 +718,48 @@
         const form = forms[fi];
         const tmpl = formTemplate(form);
         if (!tmpl) continue;
-        const adj = adjustFactors(crop, tmpl, opts);
         const offStart = doy(tmpl.baseStart); const offEnd = doy(tmpl.baseEnd);
         const span = ((offEnd - offStart) + 365) % 365;
-        let rel = ((dDoy - offStart) + 365) % 365;
-        let inWindow = rel <= span;
-        let windowDiff = 0; // 0=안, 음수=시작 전 N일, 양수=종료 후 N일
-        if (!inWindow) {
-          const before = rel > span ? (dDoy - offStart + 365) % 365 - 365 : rel; // 시작 전(음수)
-          const after = rel - span;
-          if (before < 0 && -before <= tol) { inWindow = true; windowDiff = before; }
-          else if (after > 0 && after <= tol) { inWindow = true; windowDiff = after; }
-          else if (opts.allowOutOfWindow) {
-            windowDiff = (Math.abs(before) <= Math.abs(after)) ? before : after;
-          } else continue;
+        const rel = ((dDoy - offStart) + 365) % 365;
+        let windowDiff = 0; // 0=공식 파종기 안, 음수=시작 전 N일, 양수=종료 후 N일
+        const inOfficial = rel <= span;
+        if (!inOfficial) {
+          const before = rel - 365; // 시작 전(음수)
+          const after = rel - span; // 종료 후(양수)
+          windowDiff = (Math.abs(before) <= Math.abs(after)) ? before : after;
+          if (Math.abs(windowDiff) > tol && !opts.allowOutOfWindow) continue;
         }
         const dl = findDeadline(form, tmpl, series);
-        const growDaysAdj = Math.round(tmpl.growDays * adj.heatFactor * adj.regionFactor);
-        const harvestStartT = addDays(D0, growDaysAdj);
+        const rg = REGION[region] || REGION.central;
+        const heated = heating === 'heated';
         // 공식 수확기가 끝나는 날(가장 가까운 다음 도래)
         const hEndDoy = doy(tmpl.harvestRange.end);
         let officialHEnd = shiftToDoy(D0.getUTCFullYear(), hEndDoy);
         if (diffDays(officialHEnd, D0) < 0) officialHEnd = shiftYears(officialHEnd, 1);
+        // 1차 추정 생육일수로 작기 구간을 잡아 한겨울(12~2월) 겹침을 판정
+        const grow0 = Math.max(5, Math.round(tmpl.growDays * (heated ? 0.90 : 1) * rg.grow));
+        let he0 = addDays(D0, grow0 + tmpl.harvestDays - 1);
+        if (diffDays(officialHEnd, he0) < 0) he0 = officialHEnd;
+        const spanDays0 = Math.max(0, diffDays(he0, D0));
+        const winter = winterOverlapDays(dDoy, spanDays0) >= WINTER_MIN_DAYS;
+        const coldOk = winterCapable(crop, form);
+        let heatFactor = 1;
+        const notes = [];
+        if (heated) { heatFactor = 0.90; notes.push('가온(열풍기): 생육일수 10% 단축'); }
+        else if (winter) {
+          if (coldOk) { heatFactor = 1.20; notes.push('무가온 겨울 작형: 생육일수 20% 연장(저온)'); }
+          else notes.push('무가온으로는 겨울(12~2월) 재배가 어렵습니다 — 가온(열풍기)이 필요합니다.');
+        }
+        if (region === 'south') notes.push('남부: 노지 출하가 빨라 마감선 10일 앞당김, 생육 5% 단축');
+        if (region === 'north') notes.push('북부·강원: 노지 출하가 늦어 마감선 10일 늦춤, 생육 8% 연장');
+        const needHeat = heating === 'unheated' && winter && !coldOk;
+        const growDaysAdj = Math.max(5, Math.round(tmpl.growDays * heatFactor * rg.grow));
+        const harvestStartT = addDays(D0, growDaysAdj);
         let harvestEndT = addDays(harvestStartT, tmpl.harvestDays - 1);
         if (diffDays(officialHEnd, harvestEndT) < 0) harvestEndT = officialHEnd; // 공식 수확기 끝을 넘기지 않음
         if (diffDays(harvestEndT, harvestStartT) < 0) continue; // 공식 수확기가 이미 지남
         // 마감선(가장 가까운 다음 도래) — 권역 보정(+10/−10일) 반영
-        let dlDoyAdj = ((dl.doy - 1 + adj.deadlineShift) % 365 + 365) % 365 + 1;
+        const dlDoyAdj = ((dl.doy - 1 + rg.deadlineDays) % 365 + 365) % 365 + 1;
         let deadlineReal = shiftToDoy(D0.getUTCFullYear(), dlDoyAdj);
         if (diffDays(deadlineReal, D0) < -15) deadlineReal = shiftYears(deadlineReal, 1);
         const margin = diffDays(deadlineReal, harvestEndT);
@@ -611,20 +769,39 @@
         const cand = {
           cropId: crop.id, cropName: crop.name, group: crop.group, formIndex: crop.forms.indexOf(form), formName: form.name, formType: form.type,
           sow: D0, harvestStart: harvestStartT, harvestEnd: harvestEndT, deadline: deadlineReal,
-          marginDays: margin, risk, needHeat: adj.needHeat, outOfWindow: !inWindow, windowDiff,
+          marginDays: margin, risk, needHeat, outOfWindow: !inOfficial, windowDiff, withinTolerance: Math.abs(windowDiff) <= tol,
+          windowRemain: inOfficial ? Math.max(0, span - rel) / Math.max(1, span) : null,
           growDays: growDaysAdj, harvestDays: tmpl.harvestDays,
-          deadlineBasis: dl.basis, deadlineSource: dl.source, weakStart: dl.weakStart || null,
+          deadlineBasis: dl.basis, deadlineMethod: dl.method || null, deadlineSource: dl.source, weakStart: dl.weakStart || null,
           deadlineMaxPrice: dl.maxPrice || null, deadlineWeakPrice: dl.weakPrice || null,
-          series, coldHardy: !!crop.coldHardy,
-          notes: adj.notes,
+          deadlinePrice: dl.deadlinePrice || null, deadlineVolumeRatio: dl.volumeRatio != null ? dl.volumeRatio : null,
+          series, coldHardy: !!crop.coldHardy, winterCapable: coldOk, winter,
+          notes,
           price,
           official: { sow: form.sow || '', plant: form.plant || '', harvest: form.harvest || '', peak: form.peak || '', nursery: form.nursery || '' },
         };
-        if (!best || (best.needHeat && !cand.needHeat) || (best.needHeat === cand.needHeat && cand.marginDays > best.marginDays)) best = cand;
+        const sc = scoreRecommendation(cand, tol);
+        cand.score = sc.score; cand.priceScore = sc.priceScore; cand.fitScore = sc.fitScore; cand.marginScore = sc.marginScore;
+        cand.priceAdvPct = sc.advPct; cand.pricePerKg = sc.perKg;
+        cand.hasPrice = !!(price && price.avg > 0);
+        if (!best || betterCandidate(cand, best, sortMode)) best = cand;
       }
       if (best) out.push(best);
     }
-    out.sort((a, b) => (a.needHeat ? 1 : 0) - (b.needHeat ? 1 : 0) || (a.outOfWindow ? 1 : 0) - (b.outOfWindow ? 1 : 0) || b.marginDays - a.marginDays);
+    out.sort((a, b) => {
+      const heat = (a.needHeat ? 1 : 0) - (b.needHeat ? 1 : 0);
+      if (heat) return heat;
+      const oow = (a.outOfWindow ? 1 : 0) - (b.outOfWindow ? 1 : 0);
+      if (oow) return oow;
+      if (sortMode === 'margin') {
+        if (b.marginDays !== a.marginDays) return b.marginDays - a.marginDays;
+      } else {
+        const hp = (a.hasPrice ? 0 : 1) - (b.hasPrice ? 0 : 1);
+        if (hp) return hp;
+        if (b.score !== a.score) return b.score - a.score;
+      }
+      return b.marginDays - a.marginDays || (b.price ? b.price.avg : 0) - (a.price ? a.price.avg : 0);
+    });
     return out;
   }
 
@@ -682,9 +859,8 @@
     };
   }
 
-  /** 첫 화면 ‘지금 심기 좋은 작물’ 바로가기: 오늘 날짜·조건에서 날짜로 찾기 후보 중
-   *  가온이 필요 없고 공식 파종기 안이며 앞으로의 방향이 status 'now'인 작물을
-   *  여유일이 큰 순서(날짜로 찾기 정렬 그대로)로 limit개 고른다.
+  /** 첫 화면 ‘지금 심기 좋은 작물’ 바로가기: 오늘 날짜·조건의 날짜로 찾기 추천(추천순) 중
+   *  가온이 필요 없고 공식 파종기 안이며 마감선 안에 들어오는 후보를 limit개 고른다.
    * opts: {heating, region, today, limit(기본 5)} */
   function shortcutNowCrops(crops, market, opts) {
     opts = opts || {};
@@ -697,16 +873,12 @@
     const out = [];
     for (const r of rec) {
       if (r.needHeat || r.outOfWindow) continue;
-      const crop = crops.find(c => c.id === r.cropId);
-      if (!crop) continue;
-      const d = cropDirection(crop, crop.market ? market[crop.market] : null, { heating, region, today: todayUTC });
-      if (!d.ok || d.status !== 'now') continue;
       out.push({
-        cropId: crop.id, cropName: crop.name, formName: d.formName, formType: d.formType,
-        marginDays: r.marginDays, risk: r.risk,
-        avg: d.price ? d.price.avg : null, unit: d.price ? d.price.unit : '',
-        normalName: d.price ? d.price.normalName : '',
-        harvestStart: ymd(d.target.harvestStart), harvestEnd: ymd(d.target.harvestEnd), deadline: ymd(d.target.deadline),
+        cropId: r.cropId, cropName: r.cropName, formName: r.formName, formType: r.formType,
+        marginDays: r.marginDays, risk: r.risk, score: r.score,
+        avg: r.price ? r.price.avg : null, unit: r.price ? r.price.unit : '',
+        normalName: r.price ? r.price.normalName : '', priceAdvPct: r.priceAdvPct,
+        harvestStart: ymd(r.harvestStart), harvestEnd: ymd(r.harvestEnd), deadline: ymd(r.deadline),
       });
       if (out.length >= limit) break;
     }
@@ -728,6 +900,6 @@
     formTemplate, marketSeries, findDeadline, volumePressure, adjustFactors, rankForms,
     periodLabel, marketBestPeriod, harvestPriceSummary, officialSowDates, cropDirection,
     planCrop, recommendByDate, nextCandidates, chainNext, findFallows, planCustom, riskOf, shortcutNowCrops,
-    _internal: { partBounds, cyclicDiff, isWinterSpan, shiftToDoy, fmtNum },
+    _internal: { partBounds, cyclicDiff, isWinterSpan, winterOverlapDays, winterCapable, scoreRecommendation, pricePerKgOf, shiftToDoy, fmtNum },
   };
 });
