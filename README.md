@@ -22,8 +22,9 @@
 | 표준영농작업력에 없는 품목(고수·달래·열무·봄동·케일·참나물·세발나물·돌나물) | 농촌진흥청 농업기술길잡이 140 엽채류·무, 농촌진흥청 그린매거진(봄동), 한국임업진흥원 산나물류 매뉴얼(참나물), 경기도농업기술원·용인시 농업기술센터·제주특별자치도농업기술원·농사로 영농활용기술 | `tools/manual_forms.json` → `data/crops.json` |
 | 가락도매시장 월별·순별 반입량·경락가 (2026년·2025년·평년[2021~2025 안정 3개년]) | KREI 농업관측센터 OASIS ‘품목가격 동향’ 장기동향 (자료: 서울특별시농수산식품공사) 18개 탭 | `tools/parse_oasis.py` → `data/market-oasis.json` |
 | 주키니호박 전국 32개 공영도매시장 정산 반입량·경락가 5개년 | 농림축산식품부 공공데이터포털 「도매시장 정산 가격 정보」(Grid_20240625000000000653_1), auction.jacobtalktoyou.com/api/history 경유 | 매월 5·15·25일 표본(2021~2025 전월, 2026년 1~11월) 213일 → `tools/aggregate_zucchini.py` → `data/market-zucchini.json` |
+| 고들빼기·고수·냉이·시금치·쪽파·감자 등 68개 품목 정산 반입량·경락가 5개년 | 같은 자료·같은 API의 `bulk=1` 집계 모드(날짜×쪽마다 32개 시장을 한 번씩만 조회) | 표본 220일을 `tools/collect_settle.py`로 수집 → `tools/aggregate_settle.py` → `data/market-settle.json` (품목 코드는 `tools/settle_items.json`) |
 
-- 앱용 번들: `tools/bundle_data.py` → `data/app-data.js` (crops 99종, market 15개 키)
+- 앱용 번들: `tools/bundle_data.py` → `data/app-data.js` (crops 99종, market 83개 키 중 69개가 정산 5개년 시계열)
 - 데이터 가공 요약: `tools/build_data.py` (기간 문자열 → `{sm,sp,em,ep,wrap}` 구조화, 작물·시장 키 결합)
 
 ### 작물(99종)
@@ -50,16 +51,19 @@
 
 ```
 export PATH=/workspace/.tools/node/bin:$PATH
-node --test tests/calc.test.js      # 단위 테스트 31건
+node --test tests/calc.test.js      # 단위 테스트 34건
 export LD_LIBRARY_PATH=/workspace/.tools/syslibs/usr/lib/x86_64-linux-gnu:/workspace/.tools/syslibs/usr/lib
-node tools/verify_shots.mjs         # 로컬 서버 + 헤드리스 브라우저 실화면 점검 38항목·스크린샷
+node tools/verify_shots.mjs         # 로컬 서버 + 헤드리스 브라우저 실화면 점검 44항목·스크린샷
+node tools/verify_live.mjs https://plan.jacobtalktoyou.com/   # 운영 실화면 점검 26항목
 ```
 
 실화면 스크린샷: `downloads/crop-planner-live-2026-12-19/` (모바일 360px · 데스크톱 1280px · 작물/차트/날짜/타임라인)
 
 ## 알려진 한계
-- 시장 통계는 15개 시장 키(주키니 포함 15종 작물)만 확보. 나머지 작물은 마감선을 농사로 공식 성출하기(없으면 수확기) 종료로 계산하며 그래프가 없다. 고들빼기·고수는 aT 전국 공영도매시장 실시간 경매정보에 실제 거래가 있으나(2026년 고들빼기 약 459톤·고수 약 1,835톤) KREI OASIS 18품목·정산 가격 코드표에 없어 아직 연결하지 못했다.
-- KREI OASIS 값은 가락도매시장 5일 이동평균이며 ‘평년’은 2021~2025년 3개년 평균이다(양파·딸기 등은 년산 기준 연도). 주키니는 정산 자료 표본 3일/월(매월 5·15·25일) 평균으로 월 전체 합계가 아니다.
+- 시장 통계는 83개 키다. 그중 14개는 KREI OASIS 가락통계, 69개(주키니호박 + 2026-12-19 새로 연결한 68종)는 전국 32개 공영도매시장 정산 가격 정보다. 작물 99종 가운데 88종이 시장 통계에 연결됐고, 고랭지무·고랭지배추·브로콜리(고랭지)·얼갈이배추·파드득나물은 기본 품목의 통계를 같이 쓴다.
+- 연결하지 못한 11종: 벼(기계이앙·직파)·녹두·맥주보리·밀·조·구기자·두충·천마는 정산 자료(연중 13일 표본 조회)에서 품목 코드나 거래가 확인되지 않았고, 영지버섯·오미자는 표본이 너무 드물어(순별 유효 가격 6~7개) 제외했다.
+- 정산 가격 정보 품목 코드표 조회(품목 코드 OpenAPI)는 지금 키로 `INFO-100`이 나와, 코드는 정산 자료를 `catalog=1` 모드로 직접 확인해 얻었다. `history.js`의 `ITEM_CODES`에 같은 표를 넣었다.
+- KREI OASIS 값은 가락도매시장 5일 이동평균이며 ‘평년’은 2021~2025년 3개년 평균이다(양파·딸기 등은 년산 기준 연도). 주키니와 새로 연결한 68종은 정산 자료 표본 3일/월(매월 5·15·25일, 주말·공휴일이면 다음 평일) 평균으로 월 전체 합계가 아니다. 마늘(통마늘만·깐마늘·마늘쫑 제외)·고사리(생·물고사리)·두릅(생)·치커리(치콘 제외)·콩(풋콩 제외)·취나물 등은 품목 안 품종 일부만 골라 집계했으며 그 범위는 각 항목의 `method` 문구에 적었다.
 - 권역·가온 보정계수와 생육일수 추정(기간 문자열의 중앙값)은 단순화한 모델이다. 실제 결정은 품종·지역 여건과 함께 판단해야 한다.
 - 얼갈이배추는 농사로 표준영농작업력에 별도 항목이 없어 배추 자료를 대신 사용했다. 파프리카는 OASIS에 가격 장기동향이 없어 반입량만 표시한다.
 - 배포(2026-12-19): Cloudflare Pages 프로젝트 `crop-planner-webapp`(프로덕션 브랜치 `main`), 기본 주소 https://crop-planner-webapp.pages.dev · 대표 주소 https://plan.jacobtalktoyou.com. 가비아 DNS에 `plan` CNAME → `crop-planner-webapp.pages.dev.`(TTL 600) 1건을 추가했고 다른 레코드는 그대로 두었다.
