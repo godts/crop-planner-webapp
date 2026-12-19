@@ -3,7 +3,7 @@
  * 화면·계산·데이터 코드는 네트워크 우선이라 고친 내용이 바로 반영됩니다.
  * 캐시에 담을 때 content-encoding·content-length 헤더를 뺍니다(Cloudflare brotli 이중 압축 해제 방지).
  */
-var VERSION = "2026-12-19c";
+var VERSION = "2026-12-19d";
 var CACHE = "crop-plan-" + VERSION;
 
 var SCOPE = new URL("./", self.location.href).href;

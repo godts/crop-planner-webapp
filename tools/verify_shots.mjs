@@ -49,19 +49,64 @@ check('기본 선택 주키니호박 결과 카드', (await m.locator('.res-card
 check('마감선 박스 표시', (await m.locator('.deadline-box .big').innerText()).match(/\d+월 \d+일/) !== null, await m.locator('.deadline-box .big').innerText());
 check('4단계 역산 스텝', await m.locator('.steps .step').count() === 4);
 check('차트 SVG(월별)', await m.locator('#chartCard svg.chart rect').count() > 5, String(await m.locator('#chartCard svg.chart rect').count()));
-// 2026-12-19 추가: 작물로 찾기 상단 '앞으로의 방향 + 추천 근거'
+// 2026-12-19 추가: 작물로 찾기 상단 '앞으로의 방향 + 추천 근거'(기본 접힘·근거 보기 토글)
 {
   const dirTx = await m.locator('.dir-box').innerText();
   check('주키니 앞으로의 방향 블록(지금 심기 좋음·파종 마감일)', dirTx.includes('앞으로의 방향') && dirTx.includes('지금 심기 좋음') && /\d+월 \d+일까지/.test(dirTx) && dirTx.includes('수확·판매를 마칠 수 있습니다'), dirTx.replace(/\n/g, ' ').slice(0, 80));
+  const sumTx = await m.locator('.reason-box .reason-sum').innerText();
+  const list = m.locator('#cropReasonList');
+  check('추천 근거 기본 접힘 + 한 줄 요약(파종·평년 시세·마감)', await list.evaluate(el => el.hidden) && !(await list.isVisible()) && /평년 [\d,]+원\/kg/.test(sumTx) && /마감$/.test(sumTx.trim()), sumTx);
+  check('근거 보기 토글 버튼(접힘 상태)', (await m.locator('#btnReasonToggle').innerText()).trim() === '근거 보기' && (await m.locator('#btnReasonToggle').getAttribute('aria-expanded')) === 'false');
+  await m.locator('.reason-box').screenshot({ path: path.join(OUT, 'mobile-360-reason-collapsed.png') });
+  await m.locator('#btnReasonToggle').click();
   const reasonTx = await m.locator('.reason-box').innerText();
   const nReason = await m.locator('.reason-box .reason-list li').count();
-  check('추천 근거 블록(재배시기·시세·마감선·작형 비교)', nReason >= 3 && reasonTx.includes('농사로 표준영농작업력') && reasonTx.includes('평균 경락가가 가장 높은 구간') && reasonTx.includes('75%') && reasonTx.includes('원/kg'), `li=${nReason}`);
+  check('근거 보기 → 추천 근거 블록 펼침(재배시기·시세·마감선·작형 비교)', await list.isVisible() && nReason >= 3 && reasonTx.includes('농사로 표준영농작업력') && reasonTx.includes('평균 경락가가 가장 높은 구간') && reasonTx.includes('75%') && reasonTx.includes('원/kg') && (await m.locator('#btnReasonToggle').innerText()).trim() === '근거 접기', `li=${nReason}`);
+  await m.locator('.reason-box').screenshot({ path: path.join(OUT, 'mobile-360-reason-open.png') });
+  await m.locator('#btnReasonToggle').click();
+  check('근거 다시 누르면 접힘', await list.evaluate(el => el.hidden) && (await m.locator('#btnReasonToggle').innerText()).trim() === '근거 보기');
   check('방향·근거가 마감선·4단계 스텝보다 위에 있다', await m.evaluate(() => {
     const d = document.querySelector('.dir-box'), r = document.querySelector('.reason-box'), dl = document.querySelector('.deadline-box');
     return !!(d && r && dl && (d.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING) && (r.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING));
   }));
   await m.locator('.dir-box').screenshot({ path: path.join(OUT, 'mobile-360-dir-zucchini.png') });
   await m.locator('.reason-box').screenshot({ path: path.join(OUT, 'mobile-360-reason-zucchini.png') });
+}
+// 첫 화면 바로가기 칩 — 지금 심기 좋은 작물 · 자주 찾는 작물 · 최근 찾은 작물
+{
+  const nNow = await m.locator('#quickNow button').count();
+  const nowTx = await m.locator('#quickNow button').allInnerTexts();
+  const nFreq = await m.locator('#quickFreq button').count();
+  const freqTx = await m.locator('#quickFreq button').allInnerTexts();
+  check('지금 심기 좋은 작물 바로가기 칩 4~6개', nNow >= 4 && nNow <= 6, nowTx.join(', '));
+  check('자주 찾는 작물 고정 칩 6개(주키니호박·냉이·고들빼기·고수·시금치·상추)', nFreq === 6 && ['주키니호박', '냉이', '고들빼기', '고수', '시금치', '상추'].every(n => freqTx.includes(n)), freqTx.join(', '));
+  check('최근 찾은 작물 행은 처음에는 숨김', await m.locator('#quickRecentRow').isHidden());
+  await m.evaluate(() => window.scrollTo(0, 0));
+  await m.screenshot({ path: path.join(OUT, 'mobile-360-quick-top.png') });
+  // 지금 심기 좋은 칩 클릭 → 검색어 입력 + 선택 + 결과 카드로 스크롤
+  const pickName = nowTx[0];
+  await m.locator('#quickNow button').first().click();
+  await m.waitForTimeout(700);
+  check('지금 심기 칩 클릭 → 해당 작물 결과 표시', (await m.locator('.res-card .res-name').innerText()) === pickName, pickName);
+  check('칩 클릭 시 검색어 입력', (await m.locator('#cropSearch').inputValue()) === pickName, await m.locator('#cropSearch').inputValue());
+  {
+    const scrollY = await m.evaluate(() => Math.round(window.scrollY));
+    const top = await m.locator('#cropResult .res-card').evaluate(el => Math.round(el.getBoundingClientRect().top));
+    check('칩 클릭 시 결과 카드로 스크롤', scrollY > 50 && top >= 0 && top < 420, `scrollY ${scrollY} · top ${top}`);
+  }
+  check('최근 찾은 작물 행 표시', await m.locator('#quickRecentRow').isVisible() && (await m.locator('#quickRecent').innerText()).includes(pickName), (await m.locator('#quickRecent').innerText()).replace(/\n/g, ' '));
+  await m.screenshot({ path: path.join(OUT, 'mobile-360-quick-picked.png') });
+  await m.locator('#cropSearch').fill('');
+  await m.locator('#cropChips button[data-crop="zucchini"]').click();
+  // 자주 찾는 칩 — 고들빼기 한 번에 선택
+  await m.locator('#quickFreq button').filter({ hasText: /^고들빼기$/ }).click();
+  await m.waitForTimeout(700);
+  check('자주 찾는 칩(고들빼기) 클릭 → 결과 표시', (await m.locator('.res-card .res-name').innerText()) === '고들빼기');
+  await m.locator('#cropSearch').fill('');
+  await m.locator('#cropChips button[data-crop="zucchini"]').click();
+  // 작물을 바꿔도 근거는 기본 접힘 유지
+  check('다른 작물로 바뀌면 근거 기본 접힘', await m.locator('#cropReasonList').evaluate(el => el.hidden) && (await m.locator('#btnReasonToggle').innerText()).trim() === '근거 보기');
+  await m.evaluate(() => window.scrollTo(0, 0));
 }
 await m.screenshot({ path: path.join(OUT, 'mobile-360-crop.png'), fullPage: true });
 await m.locator('#chartCard').screenshot({ path: path.join(OUT, 'mobile-360-chart-month.png') });
@@ -97,6 +142,7 @@ check('냉이 차트·정산 자료 표기', (await m.locator('#chartCard svg.ch
 await m.locator('#cropSearch').fill('밀');
 await m.locator('#cropChips button').filter({ hasText: /^밀$/ }).first().click();
 check('밀 결과 카드', (await m.locator('.res-card .res-name').innerText()) === '밀');
+await m.locator('#btnReasonToggle').click();
 check('통계 없는 작물 근거: 공식 성출하기 기준 명시', (await m.locator('.reason-box').innerText()).includes('도매시장 경락가 통계가 없는 작물') && (await m.locator('.reason-box').innerText()).includes('성출하기'), (await m.locator('.reason-box').innerText()).replace(/\n/g, ' ').slice(0, 90));
 // 시장 통계가 없는 작물(녹두)은 예전처럼 안내만
 await m.locator('#cropSearch').fill('녹두');
@@ -114,6 +160,7 @@ await m.locator('#cropChips button').first().click();
 check('고들빼기 결과 카드', (await m.locator('.res-card .res-name').innerText()) === '고들빼기');
 check('고들빼기 마감선·4단계 역산', await m.locator('.steps .step').count() === 4 && /\d+월 \d+일/.test(await m.locator('.deadline-box .big').innerText()), await m.locator('.deadline-box .big').innerText());
 check('고들빼기 정산 차트·마감선 근거', (await m.locator('#chartCard svg.chart').count()) === 1 && (await m.locator('#chartCard').innerText()).includes('정산 가격') && (await m.locator('.deadline-box').innerText()).includes('순별 평균가격'));
+await m.locator('#btnReasonToggle').click();
 check('고들빼기 방향·근거 블록', (await m.locator('.dir-box').innerText()).includes('앞으로의 방향') && (await m.locator('.reason-box').innerText()).includes('평균 경락가가 가장 높은 구간'));
 await m.screenshot({ path: path.join(OUT, 'mobile-360-godeulppagi.png'), fullPage: true });
 await m.locator('#cropSearch').fill('고수');
@@ -123,6 +170,7 @@ check('고수 결과 카드', (await m.locator('.res-card .res-name').innerText(
 check('고수는 농업기술길잡이 출처 표시', (await m.locator('.res-card').innerText()).includes('농업기술길잡이'));
 check('고수 정산 차트·마감선 근거', (await m.locator('#chartCard svg.chart').count()) === 1 && (await m.locator('.deadline-box').innerText()).includes('순별 평균가격'));
 check('고수 안내문에 단절 문구 없음', !(await m.locator('.res-card').innerText()).includes('아직 연결되지 않아'));
+await m.locator('#btnReasonToggle').click();
 check('고수 방향·근거 블록', (await m.locator('.dir-box').innerText()).includes('앞으로의 방향') && (await m.locator('.reason-box').innerText()).includes('원/kg'));
 await m.locator('.dir-box').screenshot({ path: path.join(OUT, 'mobile-360-dir-cilantro.png') });
 await m.screenshot({ path: path.join(OUT, 'mobile-360-cilantro.png'), fullPage: true });
@@ -169,19 +217,49 @@ await m.locator('#tabs button[data-tab="date"]').click();
 check('날짜 입력 기본값', /^\d{4}-\d{2}-\d{2}$/.test(await m.locator('#dateInput').inputValue()), await m.locator('#dateInput').inputValue());
 await m.locator('#dateInput').fill('2026-12-20');
 await m.locator('#dateInput').dispatchEvent('change');
+const totalCand = parseInt(await m.locator('#candCount').innerText(), 10);
 const nCand = await m.locator('#candList .cand').count();
-check('2026-12-20 후보 목록 표시', nCand >= 3, String(nCand));
+check('2026-12-20 후보 목록 표시 — 기본 상위 5개만', totalCand > 5 && nCand === 5, `전체 ${totalCand} · 표시 ${nCand}`);
+check('더 보기 버튼에 남은 개수', (await m.locator('#btnCandMore').innerText()).trim() === `더 보기 (${totalCand - 5}개)`, await m.locator('#btnCandMore').innerText());
 {
-  const firstTx = await m.locator('#candList .cand').first().innerText();
-  const crN = await m.locator('#candList .cand').first().locator('.c-reasons .cr').count();
-  check('날짜 후보 카드에 추천 근거 줄(적기·수확기 시세·마감선)', crN === 3 && firstTx.includes('적기') && firstTx.includes('수확기 시세') && firstTx.includes('마감선') && /원\/kg/.test(firstTx) && firstTx.includes('평균'), `cr=${crN}`);
-  await m.locator('#candList .cand').first().screenshot({ path: path.join(OUT, 'mobile-360-date-cand.png') });
+  const card = m.locator('#candList .cand').first();
+  const sumTx = await card.locator('.c-sum').innerText();
+  const rs = card.locator('.c-reasons');
+  const crN = await rs.locator('.cr').count();
+  check('날짜 후보 카드 한 줄 요약(적기·평년 시세·마감)', /적기|공식 시기/.test(sumTx) && /평년 [\d,]+원\/kg/.test(sumTx) && /마감$/.test(sumTx.trim()), sumTx);
+  check('날짜 후보 근거 기본 접힘', await rs.evaluate(el => el.hidden) && !(await rs.isVisible()));
+  await card.screenshot({ path: path.join(OUT, 'mobile-360-date-cand-collapsed.png') });
+  await card.locator('.c-toggle').click();
+  const firstTx = await card.innerText();
+  check('근거 보기 → 후보 카드 3줄 근거(적기·수확기 시세·마감선) 펼침', !(await rs.evaluate(el => el.hidden)) && crN === 3 && firstTx.includes('적기') && firstTx.includes('수확기 시세') && firstTx.includes('마감선') && /원\/kg/.test(firstTx) && firstTx.includes('평균') && (await card.locator('.c-toggle').innerText()).trim() === '근거 접기', `cr=${crN}`);
+  check('근거 토글이 후보 선택으로 넘어가지 않음', await m.locator('#panel-date').isVisible());
+  await card.screenshot({ path: path.join(OUT, 'mobile-360-date-cand.png') });
+  await card.locator('.c-toggle').click();
+  check('후보 카드 근거 다시 접힘', await rs.evaluate(el => el.hidden) && (await card.locator('.c-toggle').innerText()).trim() === '근거 보기');
 }
 await m.screenshot({ path: path.join(OUT, 'mobile-360-date.png'), fullPage: true });
+// 더 보기 → 전체 펼침, 날짜·조건을 바꾸면 초기화
+await m.locator('#btnCandMore').click();
+const nCandAll = await m.locator('#candList .cand').count();
+check('더 보기 → 전체 후보 펼침·접기 버튼', nCandAll === totalCand && (await m.locator('#btnCandMore').innerText()).trim() === '접기', `${nCand} → ${nCandAll}/${totalCand}`);
+await m.screenshot({ path: path.join(OUT, 'mobile-360-date-more.png'), fullPage: true });
+await m.locator('#btnCandMore').click();
+check('접기 → 다시 5개', await m.locator('#candList .cand').count() === 5, String(await m.locator('#candList .cand').count()));
+await m.locator('#btnCandMore').click();
+await m.locator('#dateInput').fill('2026-12-21');
+await m.locator('#dateInput').dispatchEvent('change');
+{
+  const total2 = parseInt(await m.locator('#candCount').innerText(), 10);
+  check('날짜를 바꾸면 더 보기 상태 초기화(기본 5개)', await m.locator('#candList .cand').count() === Math.min(5, total2), `전체 ${total2}`);
+}
+await m.locator('#dateInput').fill('2026-12-20');
+await m.locator('#dateInput').dispatchEvent('change');
 // 가온에서 후보 늘어남
 await m.locator('#segHeat button[data-v="heated"]').click();
+const totalCandH = parseInt(await m.locator('#candCount').innerText(), 10);
 const nCandH = await m.locator('#candList .cand').count();
-check('가온 전환 시 후보 증가', nCandH > nCand, `${nCand} → ${nCandH}`);
+check('가온 전환 시 후보 증가', totalCandH > totalCand, `${totalCand} → ${totalCandH}`);
+check('조건을 바꾸면 더 보기 상태 초기화(기본 5개)', nCandH === Math.min(5, totalCandH), `표시 ${nCandH}/${totalCandH}`);
 await m.screenshot({ path: path.join(OUT, 'mobile-360-date-heated.png'), fullPage: true });
 await m.locator('#segHeat button[data-v="unheated"]').click();
 
@@ -196,6 +274,14 @@ check('타임라인 1작기 담김', await m.locator('#tlList .tl-item').count()
 check('타임라인 SVG', await m.locator('#tlChart svg.tl').count() === 1);
 const nextN = await m.locator('#nextList .cand').count();
 check('이어 심기 후보 표시', nextN >= 1, String(nextN));
+if (await m.locator('#btnNextMore').count()) {
+  const label = (await m.locator('#btnNextMore').innerText()).trim();
+  await m.locator('#btnNextMore').click();
+  const nAll = await m.locator('#nextList .cand').count();
+  check('이어 심기 후보도 더 보기 → 펼침·접기', nAll > nextN && /^더 보기 \(\d+개\)$/.test(label), `${nextN} → ${nAll} · ${label}`);
+  await m.locator('#btnNextMore').click();
+  check('이어 심기 접기 → 다시 5개', await m.locator('#nextList .cand').count() === nextN);
+}
 if (nextN) await m.locator('#nextList .cand').first().click();
 check('이어 심기 추가 후 2작기', await m.locator('#tlList .tl-item').count() >= 2 || await m.locator('#tlList .tl-item.fallow').count() >= 1, String(await m.locator('#tlList .tl-item').count()));
 await m.screenshot({ path: path.join(OUT, 'mobile-360-timeline.png'), fullPage: true });

@@ -682,6 +682,37 @@
     };
   }
 
+  /** 첫 화면 ‘지금 심기 좋은 작물’ 바로가기: 오늘 날짜·조건에서 날짜로 찾기 후보 중
+   *  가온이 필요 없고 공식 파종기 안이며 앞으로의 방향이 status 'now'인 작물을
+   *  여유일이 큰 순서(날짜로 찾기 정렬 그대로)로 limit개 고른다.
+   * opts: {heating, region, today, limit(기본 5)} */
+  function shortcutNowCrops(crops, market, opts) {
+    opts = opts || {};
+    const today = opts.today || new Date();
+    const todayUTC = mk(today.getUTCFullYear(), today.getUTCMonth() + 1, today.getUTCDate());
+    const heating = opts.heating || 'unheated';
+    const region = opts.region || 'central';
+    const limit = Math.max(1, opts.limit || 5);
+    const rec = recommendByDate(ymd(todayUTC), crops, market, { heating, region, today: todayUTC, allowOutOfWindow: false });
+    const out = [];
+    for (const r of rec) {
+      if (r.needHeat || r.outOfWindow) continue;
+      const crop = crops.find(c => c.id === r.cropId);
+      if (!crop) continue;
+      const d = cropDirection(crop, crop.market ? market[crop.market] : null, { heating, region, today: todayUTC });
+      if (!d.ok || d.status !== 'now') continue;
+      out.push({
+        cropId: crop.id, cropName: crop.name, formName: d.formName, formType: d.formType,
+        marginDays: r.marginDays, risk: r.risk,
+        avg: d.price ? d.price.avg : null, unit: d.price ? d.price.unit : '',
+        normalName: d.price ? d.price.normalName : '',
+        harvestStart: ymd(d.target.harvestStart), harvestEnd: ymd(d.target.harvestEnd), deadline: ymd(d.target.deadline),
+      });
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
   /** 안전 여유 등급 */
   function riskOf(marginDays) {
     if (marginDays >= 14) return { key: 'safe', label: '안전', desc: '마감선까지 ' + marginDays + '일 여유' };
@@ -696,7 +727,7 @@
     resolveRange, midOfRange, rangeText, periodOfDoy, doyOfPeriod,
     formTemplate, marketSeries, findDeadline, volumePressure, adjustFactors, rankForms,
     periodLabel, marketBestPeriod, harvestPriceSummary, officialSowDates, cropDirection,
-    planCrop, recommendByDate, nextCandidates, chainNext, findFallows, planCustom, riskOf,
+    planCrop, recommendByDate, nextCandidates, chainNext, findFallows, planCustom, riskOf, shortcutNowCrops,
     _internal: { partBounds, cyclicDiff, isWinterSpan, shiftToDoy, fmtNum },
   };
 });

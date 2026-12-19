@@ -19,9 +19,16 @@
     cropId: 'zucchini', formIndex: null, custom: null,
     grp: '전체', q: '',
     date: CC.ymd(CC.addDays(TODAY, 1)), allowOut: false,
+    dateShowAll: false, dateSig: '',
     timeline: [], seriesWhich: 'normal', gran: 'month',
     lastCands: [],
+    nextShowAll: false, nextSig: '',
+    recentCrops: [], nowCache: { sig: '', list: [] },
   };
+  // 날짜로 찾기·이어 심기 후보는 기본 5개만 보이고 ‘더 보기’로 펼친다
+  const CAND_PAGE = 5;
+  // 첫 화면 ‘자주 찾는 작물’ 고정 칩
+  const FREQ_CROPS = ['zucchini', 'naengi', 'godeulppagi', 'cilantro', 'spinach', 'lettuce'];
 
   const GROUPS = ['전체', '과채', '엽채', '근채', '조미', '서류', '특용/산채', '기타'];
   // 한글 초성 검색용(예: ㄱㄷㅃㄱ → 고들빼기)
@@ -110,7 +117,19 @@
     } else {
       rows.push(`<span class="cr"><b>마감선</b>${r.series && r.deadlineBasis === 'official-peak' ? '뚜렷한 가격 하락 구간이 없어 ' : ''}농사로 공식 성출하기 종료 기준</span>`);
     }
-    return `<span class="c-reasons">${rows.join('')}</span>`;
+    return `<span class="c-reasons" hidden>${rows.join('')}</span>`;
+  }
+  /** 날짜 후보 카드 한 줄 요약: 적기 · 평년 시세 · 마감선 */
+  function candidateSummary(r) {
+    const parts = [];
+    if (r.outOfWindow) parts.push(`공식 시기 ${r.windowDiff > 0 ? '+' : ''}${r.windowDiff}일`);
+    else if (r.windowDiff === 0) parts.push('적기');
+    else if (r.windowDiff < 0) parts.push(`적기 ${-r.windowDiff}일 전`);
+    else parts.push(`적기 ${r.windowDiff}일 후`);
+    if (r.price) parts.push(`평년 ${won(r.price.avg)}${r.price.unit}`);
+    else parts.push(r.series ? '시세 통계 부족' : '시세 없음');
+    parts.push(`${CC.mdd(r.deadline)} 마감`);
+    return parts.join(' · ');
   }
 
   function candidateHtml(r, idx, source) {
@@ -120,17 +139,48 @@
     if (r.needHeat) badges.push('<span class="badge heat">가온 필요</span>');
     if (r.outOfWindow) badges.push(`<span class="badge heat">공식 시기 ${r.windowDiff > 0 ? '+' : ''}${r.windowDiff}일</span>`);
     const marginText = r.marginDays >= 0 ? `D+${r.marginDays}` : 'D' + r.marginDays;
-    return `<button type="button" class="cand" data-cand="${idx}" data-src="${source}">
-      <span>
-        <span class="c-name">${esc(r.cropName)}<small>${esc(r.formName)}</small></span>
-        <span class="c-harv">예상 수확 ${CC.mdd(r.harvestStart)} ~ ${CC.mdd(r.harvestEnd)} · 마감선 ${CC.koDate(r.deadline)}</span>
-        <span class="c-meta">${badges.join('')}</span>
-      </span>
-      <span class="c-right">
-        <span class="c-margin">${marginText}<small>여유</small></span>
+    return `<div class="cand" data-cand="${idx}" data-src="${source}">
+      <button type="button" class="c-pick" aria-label="${esc(r.cropName)} ${esc(r.formName)} 작물로 찾기 결과 보기">
+        <span>
+          <span class="c-name">${esc(r.cropName)}<small>${esc(r.formName)}</small></span>
+          <span class="c-harv">예상 수확 ${CC.mdd(r.harvestStart)} ~ ${CC.mdd(r.harvestEnd)} · 마감선 ${CC.koDate(r.deadline)}</span>
+          <span class="c-meta">${badges.join('')}</span>
+        </span>
+        <span class="c-right">
+          <span class="c-margin">${marginText}<small>여유</small></span>
+        </span>
+      </button>
+      <span class="c-sumrow">
+        <span class="c-sum">${esc(candidateSummary(r))}</span>
+        <button type="button" class="c-toggle" aria-expanded="false">근거 보기</button>
       </span>
       ${candidateReasonHtml(r)}
-    </button>`;
+    </div>`;
+  }
+  /** 후보 카드 ‘근거 보기/접기’ 토글 (기본 접힘) */
+  function bindCandToggles(root) {
+    root.querySelectorAll('.cand .c-toggle').forEach(tg => {
+      tg.addEventListener('click', e => {
+        e.stopPropagation();
+        const card = tg.closest('.cand');
+        const rs = card ? card.querySelector('.c-reasons') : null;
+        if (!rs) return;
+        const open = rs.hidden;
+        rs.hidden = !open;
+        tg.textContent = open ? '근거 접기' : '근거 보기';
+        tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+        card.classList.toggle('open', open);
+      });
+    });
+  }
+  /** 후보 카드 클릭 → 작물로 찾기 결과로 이동 */
+  function bindCandPick(root, onPick) {
+    root.querySelectorAll('.cand').forEach(el => {
+      el.addEventListener('click', e => {
+        if (e.target.closest('.c-toggle')) return;
+        onPick(el);
+      });
+    });
   }
 
   // ---------- 작물로 찾기 ----------
@@ -145,6 +195,69 @@
     if (cnt) cnt.textContent = q || state.grp !== '전체' ? `${list.length}종 / 전체 ${crops.length}종` : `전체 ${crops.length}종`;
     if (!list.length) { box.innerHTML = '<div class="empty">검색 결과가 없습니다. 아래 ‘목록에 없는 작물 직접 계산’에 생육일수·수확기간·마감일을 넣어 역산할 수도 있어요.</div>'; return; }
     box.innerHTML = list.map(c => `<button type="button" data-crop="${c.id}" class="${c.id === state.cropId ? 'on' : ''}${(c.forms || []).length ? '' : ' muted'}" title="${esc(c.group)}${(c.forms || []).length ? '' : ' · 시기 수치 없음'}${c.market ? ' · 도매시장 통계 있음' : ''}">${esc(c.name)}</button>`).join('');
+  }
+
+  // ---------- 첫 화면 바로가기 칩 ----------
+  function loadRecent() {
+    try {
+      const arr = JSON.parse(localStorage.getItem('cpRecentCrops') || '[]');
+      if (Array.isArray(arr)) state.recentCrops = arr.filter(id => cropById(id)).slice(0, 3);
+    } catch (e) { state.recentCrops = []; }
+  }
+  function rememberCrop(id) {
+    if (!cropById(id)) return;
+    state.recentCrops = [id].concat(state.recentCrops.filter(x => x !== id)).slice(0, 3);
+    try { localStorage.setItem('cpRecentCrops', JSON.stringify(state.recentCrops)); } catch (e) {}
+  }
+  function nowCropsList() {
+    const sig = `${TODAY_ISO}|${state.heating}|${state.region}`;
+    if (state.nowCache.sig !== sig) {
+      state.nowCache = {
+        sig,
+        list: CC.shortcutNowCrops(crops, market, { heating: state.heating, region: state.region, today: TODAY, limit: 5 }),
+      };
+    }
+    return state.nowCache.list;
+  }
+  /** 작물로 찾기 맨 위: 지금 심기 좋은 작물 · 자주 찾는 작물 · 최근 찾은 작물 */
+  function renderQuickChips() {
+    const box = $('#quickBox');
+    if (!box) return;
+    const cond = $('#quickNowCond');
+    if (cond) cond.textContent = `${CC.HEAT_LABEL[state.heating]} · ${CC.REGION_LABEL[state.region]}`;
+    const nowEl = $('#quickNow');
+    if (nowEl) {
+      const list = nowCropsList();
+      nowEl.innerHTML = list.length
+        ? list.map(x => `<button type="button" data-quick="${x.cropId}" class="${x.cropId === state.cropId ? 'on' : ''}" title="${esc(x.formName)} · 여유 ${x.marginDays}일${x.avg != null ? ` · 평년 ${won(x.avg)}${esc(x.unit)}` : ''}">${esc(x.cropName)}</button>`).join('')
+        : '<span class="quick-empty">지금 조건에서 바로 심을 후보가 없습니다.</span>';
+    }
+    const freqEl = $('#quickFreq');
+    if (freqEl) {
+      freqEl.innerHTML = FREQ_CROPS.map(cropById).filter(Boolean)
+        .map(c => `<button type="button" data-quick="${c.id}" class="${c.id === state.cropId ? 'on' : ''}" title="${esc(c.group)}">${esc(c.name)}</button>`).join('');
+    }
+    const recRow = $('#quickRecentRow');
+    const recEl = $('#quickRecent');
+    if (recRow && recEl) {
+      const recList = state.recentCrops.map(cropById).filter(Boolean);
+      recRow.hidden = recList.length === 0;
+      recEl.innerHTML = recList.map(c => `<button type="button" data-quick="${c.id}" class="${c.id === state.cropId ? 'on' : ''}">${esc(c.name)}</button>`).join('');
+    }
+  }
+  /** 바로가기 칩: 검색어를 채우고 그 작물 결과를 바로 연 뒤 결과 카드로 스크롤 */
+  function quickSelectCrop(id) {
+    const crop = cropById(id);
+    if (!crop) return;
+    state.tab = 'crop';
+    state.cropId = id; state.formIndex = null; state.custom = null;
+    state.q = crop.name; state.grp = '전체';
+    const inp = $('#cropSearch');
+    if (inp) inp.value = crop.name;
+    rememberCrop(id);
+    refreshTabs(); renderCropPanel();
+    const card = $('#cropResult .res-card') || $('#cropResult');
+    if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function planOpts() {
@@ -211,7 +324,22 @@
     </div>`;
   }
 
-  /** 작물로 찾기 상단: 추천 근거 블록(재배시기 · 시세 · 마감선 · 작형 비교) */
+  /** 작물로 찾기 추천 근거 한 줄 요약: 재배시기 · 평년 시세 · 마감선 */
+  function cropReasonSummary(d) {
+    const t = d.target;
+    const off = t.official || {};
+    const parts = [];
+    if (off.sow) parts.push(`씨뿌림 ${off.sow}`);
+    else if (off.plant) parts.push(`아주심기 ${off.plant}`);
+    else if (off.harvest) parts.push(`수확기 ${off.harvest}`);
+    if (d.price) parts.push(`평년 ${won(d.price.avg)}${d.price.unit}`);
+    else parts.push(d.hasMarket ? '시세 통계 부족' : '시세 없음');
+    const yq = t.yearsAhead > 0 ? `${t.deadline.getUTCFullYear()}년 ` : '';
+    parts.push(`${yq}${CC.mdd(t.deadline)} 마감`);
+    return parts.join(' · ');
+  }
+
+  /** 작물로 찾기 상단: 추천 근거 블록 — 한 줄 요약은 항상, 상세 근거는 ‘근거 보기’로 펼침 */
   function buildReasonHtml(d) {
     if (!d || !d.ok) return '';
     const t = d.target;
@@ -261,13 +389,18 @@
       });
     }
     return `<div class="reason-box">
-      <div class="reason-title">추천 근거</div>
-      <ul class="reason-list">${rows.map(r => `<li><span class="rk">${esc(r.k)}</span><span class="rv">${r.v}</span></li>`).join('')}</ul>
+      <div class="reason-head">
+        <span class="reason-title">추천 근거</span>
+        <button type="button" class="reason-toggle" id="btnReasonToggle" aria-expanded="false" aria-controls="cropReasonList">근거 보기</button>
+      </div>
+      <p class="reason-sum">${esc(cropReasonSummary(d))}</p>
+      <ul class="reason-list" id="cropReasonList" hidden>${rows.map(r => `<li><span class="rk">${esc(r.k)}</span><span class="rv">${r.v}</span></li>`).join('')}</ul>
     </div>`;
   }
 
   function renderCropPanel() {
     renderCropChips();
+    renderQuickChips();
     const crop = cropById(state.cropId) || crops[0];
     const p = planForState(crop);
     const host = $('#cropResult');
@@ -387,6 +520,15 @@
     host.querySelectorAll('[data-form]').forEach(b => b.addEventListener('click', () => {
       state.formIndex = +b.dataset.form; renderCropPanel();
     }));
+    const rToggle = $('#btnReasonToggle');
+    if (rToggle) rToggle.addEventListener('click', () => {
+      const list = $('#cropReasonList');
+      if (!list) return;
+      const open = list.hidden;
+      list.hidden = !open;
+      rToggle.textContent = open ? '근거 접기' : '근거 보기';
+      rToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
     $('#btnAddTl').addEventListener('click', () => { addPlanToTimeline(p, crop); });
     $('#btnGoDate').addEventListener('click', () => { state.tab = 'date'; refreshTabs(); renderDatePanel(); window.scrollTo({ top: 0 }); });
     $('#btnCustApply').addEventListener('click', () => {
@@ -583,18 +725,30 @@
     $('#dateCondHint').textContent = `${CC.HEAT_LABEL[state.heating]} · ${CC.REGION_LABEL[state.region]} 기준 — 이 날 하우스가 비면 바로 파종(정식)할 수 있다고 보고 계산합니다.`;
     const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut });
     state.lastCands = rec;
+    const sig = [state.date, state.heating, state.region, state.allowOut ? 1 : 0].join('|');
+    if (state.dateSig !== sig) { state.dateSig = sig; state.dateShowAll = false; }
     $('#candCount').textContent = `${rec.length}개`;
     const box = $('#candList');
     if (!rec.length) {
       box.innerHTML = '<div class="cand empty">이 날짜에 파종 시기 안이며 마감선 안에 들어오는 작물이 없습니다. 다른 날짜를 골라 보거나 ‘공식 파종기를 벗어난 작물도 보기’를 켜 보세요.</div>';
       return;
     }
-    box.innerHTML = rec.map((r, i) => candidateHtml(r, i, 'date')).join('');
-    box.querySelectorAll('.cand').forEach(b => b.addEventListener('click', () => {
-      const r = state.lastCands[+b.dataset.cand];
+    const more = rec.length - CAND_PAGE;
+    const shown = state.dateShowAll ? rec.length : Math.min(CAND_PAGE, rec.length);
+    const moreHtml = more > 0
+      ? `<div class="more-wrap"><button type="button" class="more-btn" id="btnCandMore" aria-expanded="${state.dateShowAll ? 'true' : 'false'}">${state.dateShowAll ? '접기' : `더 보기 (${more}개)`}</button></div>`
+      : '';
+    box.innerHTML = rec.slice(0, shown).map((r, i) => candidateHtml(r, i, 'date')).join('') + moreHtml;
+    bindCandToggles(box);
+    bindCandPick(box, el => {
+      const r = state.lastCands[+el.dataset.cand];
+      if (!r) return;
       state.cropId = r.cropId; state.formIndex = r.formIndex; state.custom = null; state.tab = 'crop';
+      rememberCrop(r.cropId);
       refreshTabs(); renderCropPanel(); window.scrollTo({ top: 0 });
-    }));
+    });
+    const mb = $('#btnCandMore');
+    if (mb) mb.addEventListener('click', () => { state.dateShowAll = !state.dateShowAll; renderDatePanel(); });
   }
 
   // ---------- 타임라인 ----------
@@ -691,6 +845,8 @@
     // 이어 심기 후보
     const next = CC.chainNext(tl, crops, market, { heating: state.heating, region: state.region });
     state.lastNext = next;
+    const sigNext = [tl.map(t => `${t.cropId}:${t.formIndex}:${t.sow}:${t.harvestEnd}`).join(','), state.heating, state.region].join('|');
+    if (state.nextSig !== sigNext) { state.nextSig = sigNext; state.nextShowAll = false; }
     const last = tl[tl.length - 1];
     const afterDate = CC.ymd(CC.addDays(new Date(last.harvestEnd + 'T00:00:00Z'), 1));
     $('#nextFrom').textContent = `${last.cropName} 수확 끝 다음 날(${afterDate.slice(5,7)}/${afterDate.slice(8,10)})부터`;
@@ -698,16 +854,25 @@
     if (!next.length) {
       box.innerHTML = '<div class="cand empty">이 날부터 이어 심어 마감선 안에 끝낼 수 있는 후보가 없습니다. 기간이 겹치지 않게 다른 첫 작물이나 보정을 시도해 보세요.</div>';
     } else {
-      box.innerHTML = next.slice(0, 12).map((r, i) => candidateHtml(r, i, 'next')).join('');
-      box.querySelectorAll('.cand').forEach(b => b.addEventListener('click', () => {
-        const r = state.lastNext[+b.dataset.cand];
+      const moreNext = next.length - CAND_PAGE;
+      const shownNext = state.nextShowAll ? next.length : Math.min(CAND_PAGE, next.length);
+      const moreHtml = moreNext > 0
+        ? `<div class="more-wrap"><button type="button" class="more-btn" id="btnNextMore" aria-expanded="${state.nextShowAll ? 'true' : 'false'}">${state.nextShowAll ? '접기' : `더 보기 (${moreNext}개)`}</button></div>`
+        : '';
+      box.innerHTML = next.slice(0, shownNext).map((r, i) => candidateHtml(r, i, 'next')).join('') + moreHtml;
+      bindCandToggles(box);
+      bindCandPick(box, el => {
+        const r = state.lastNext[+el.dataset.cand];
+        if (!r) return;
         state.timeline.push({
           cropId: r.cropId, cropName: r.cropName, formIndex: r.formIndex, formName: r.formName, formType: r.formType,
           sow: CC.ymd(r.sow), harvestStart: CC.ymd(r.harvestStart), harvestEnd: CC.ymd(r.harvestEnd),
           deadline: CC.ymd(r.deadline), needHeat: r.needHeat,
         });
         renderTimelinePanel();
-      }));
+      });
+      const mb = $('#btnNextMore');
+      if (mb) mb.addEventListener('click', () => { state.nextShowAll = !state.nextShowAll; renderTimelinePanel(); });
     }
     $('#tlHint').textContent = `${tl.length}작기 · 빨간 점선은 각 작물의 노지 출하 마감선, 노란 배경은 6~8월 고온기입니다.`;
   }
@@ -735,6 +900,11 @@
   // ---------- 검색·그룹 이벤트 ----------
   function bindCropSearch() {
     $('#cropSearch').addEventListener('input', e => { state.q = e.target.value; renderCropChips(); });
+    const qbox = $('#quickBox');
+    if (qbox) qbox.addEventListener('click', e => {
+      const b = e.target.closest('button[data-quick]'); if (!b) return;
+      quickSelectCrop(b.dataset.quick);
+    });
     $('#grpChips').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       state.grp = b.dataset.grp; renderCropChips();
@@ -752,6 +922,7 @@
     $('#cropChips').addEventListener('click', e => {
       const b = e.target.closest('button[data-crop]'); if (!b) return;
       state.cropId = b.dataset.crop; state.formIndex = null; state.custom = null;
+      rememberCrop(state.cropId);
       renderCropPanel();
     });
   }
@@ -805,6 +976,7 @@
   function init() {
     if (!window.APP_DATA) { document.body.innerHTML = '<p style="padding:20px">데이터를 불러오지 못했습니다.</p>'; return; }
     state.cropId = 'zucchini';
+    loadRecent();
     bindCond(); bindCropSearch(); bindCustomCalc(); bindDatePanel(); bindTimelinePanel(); bindPwa();
     refreshCond(); refreshTabs(); renderSources(); renderAll();
   }

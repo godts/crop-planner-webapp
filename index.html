@@ -67,6 +67,20 @@
   <!-- ============ 1. 작물로 찾기 ============ -->
   <section id="panel-crop" class="panel">
     <div class="card search-card">
+      <div class="quick" id="quickBox" aria-label="바로가기">
+        <div class="quick-row">
+          <div class="quick-head"><span class="quick-t">지금 심기 좋은 작물</span><span class="quick-sub" id="quickNowCond"></span></div>
+          <div class="quick-chips now" id="quickNow"></div>
+        </div>
+        <div class="quick-row">
+          <div class="quick-head"><span class="quick-t">자주 찾는 작물</span></div>
+          <div class="quick-chips freq" id="quickFreq"></div>
+        </div>
+        <div class="quick-row" id="quickRecentRow" hidden>
+          <div class="quick-head"><span class="quick-t">최근 찾은 작물</span></div>
+          <div class="quick-chips" id="quickRecent"></div>
+        </div>
+      </div>
       <label class="sr" for="cropSearch">작물 검색</label>
       <input id="cropSearch" type="search" placeholder="작물 이름·초성 검색 (예: 주키니, ㄱㄷㅃㄱ, 냉이)" autocomplete="off">
       <div class="grp-chips" id="grpChips"></div>

@@ -541,3 +541,34 @@ test('안정성: 모든 작물 cropDirection이 예외 없이 결과를 낸다(�
   assert.ok(okCount > 2000, 'ok ' + okCount);
   assert.ok(notOk > 0, '시기 수치가 없는 작물은 not ok');
 });
+
+test('첫 화면 바로가기: shortcutNowCrops는 오늘 조건에서 status now인 후보를 여유일 순으로 limit개 고른다', () => {
+  for (const heating of ['unheated', 'heated']) {
+    for (const region of ['central', 'south', 'north']) {
+      const list = C.shortcutNowCrops(cropsData.crops, market, { heating, region, today: TODAY, limit: 5 });
+      assert.equal(list.length, 5, heating + ' ' + region);
+      const ids = new Set(list.map(x => x.cropId));
+      assert.equal(ids.size, list.length, '중복 없음');
+      for (let i = 0; i < list.length; i += 1) {
+        const it = list[i];
+        const c = byId(it.cropId);
+        assert.ok(c, it.cropId);
+        const d = C.cropDirection(c, c.market ? market[c.market] : null, { heating, region, today: TODAY });
+        assert.equal(d.ok, true, it.cropId);
+        assert.equal(d.status, 'now', it.cropId + ' 는 지금 심기 좋음이어야 함');
+        assert.equal(it.formName, d.formName, it.cropId + ' 작형');
+        assert.equal(it.avg, d.price ? d.price.avg : null, it.cropId + ' 수확기 평균');
+        if (i > 0) assert.ok(list[i - 1].marginDays >= it.marginDays, '여유일 내림차순');
+      }
+    }
+  }
+  // 2026-12-19 무가온 중부: 가온 필요 작물이 섞이지 않는다
+  const un = C.shortcutNowCrops(cropsData.crops, market, { heating: 'unheated', region: 'central', today: TODAY, limit: 4 });
+  assert.equal(un.length, 4);
+  assert.ok(un.every(x => x.cropId !== 'zucchini' || x.formName !== '반촉성재배'));
+  assert.equal(un[0].cropId, 'dureup');
+  // 날짜로 찾기 오늘 후보의 상위(가온 불필요·파종기 안)와 같은 출처
+  const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central' });
+  const topRecIds = rec.filter(r => !r.needHeat && !r.outOfWindow).slice(0, 4).map(r => r.cropId);
+  assert.deepEqual(un.map(x => x.cropId), topRecIds);
+});
