@@ -345,3 +345,46 @@ test('직접 계산: 목록에 없는 작물도 이름·생육일수·수확기�
   assert.equal(C.ymd(p.dates.sow), '2027-01-11');
   assert.equal(p.feasible, true);
 });
+
+test('데이터: 정산 가격 정보로 새로 연결한 작물이 60종 이상 있다', () => {
+  const settleKeys = Object.keys(market).filter(k => market[k].series && market[k].normal2021_2025);
+  assert.ok(settleKeys.length >= 65, 'settle keys ' + settleKeys.length);
+  for (const k of settleKeys) {
+    const s = C.marketSeries(market[k], 'normal');
+    assert.equal(s.monthly.length, 12, k);
+    assert.equal(s.periods.length, 36, k);
+    assert.match(s.sourceLabel, /정산 가격/);
+    assert.ok(s.label && s.label.includes('정산 5개년'), k + ' ' + s.label);
+  }
+  // 표본이 너무 드문 품목(영지버섯·오미자)은 연결하지 않았다
+  assert.equal(byId('reishi').market, null);
+  assert.equal(byId('omija').market, null);
+  // 새로 연결한 대표 작물
+  for (const id of ['godeulppagi', 'cilantro', 'naengi', 'spinach', 'lettuce', 'romaine', 'scallion', 'chive', 'potato', 'eggplant', 'garlic', 'sweetpotato']) {
+    const c = byId(id);
+    assert.ok(c.market && market[c.market], id + ' 시장 통계 연결');
+    const s = C.marketSeries(market[c.market], 'normal');
+    assert.ok(s.monthly.filter(x => x.price > 0).length >= 8, id + ' 월별 유효 가격');
+    assert.ok(s.cur && s.cur.name === '2025년', id + ' 최근 연도');
+  }
+});
+
+test('마감선: 고들빼기·고수·냉이·시금치 — 정산 통계로 시장 기준 마감선을 계산한다', () => {
+  for (const id of ['godeulppagi', 'cilantro', 'naengi', 'spinach']) {
+    const c = byId(id);
+    const p = C.planCrop(c, market[c.market], { heating: 'unheated', region: 'central', today: TODAY });
+    assert.ok(p.ok, id);
+    assert.ok(p.series, id + ' series');
+    assert.equal(p.deadlineBasis, 'market-weak', id + ' ' + p.deadlineBasis);
+    assert.match(p.deadlineSource, /순별 평균가격/);
+    assert.ok(p.pressure && p.pressure.length === 12, id + ' pressure');
+  }
+});
+
+test('안내문: 고들빼기·고수 설명에서 “아직 연결되지 않아” 문구가 사라졌다', () => {
+  assert.ok(!/아직 연결되지 않아/.test(byId('godeulppagi').note));
+  assert.ok(!/아직 연결되지 않아/.test(byId('cilantro').note));
+  assert.match(byId('godeulppagi').note, /정산/);
+  assert.match(byId('cilantro').note, /정산/);
+  assert.match(byId('godeulppagi').source, /농사로/);
+});

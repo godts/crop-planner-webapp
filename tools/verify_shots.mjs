@@ -68,11 +68,17 @@ check('가온 전환 시 결과 갱신', (await m.locator('.res-card .badge.form
 await m.screenshot({ path: path.join(OUT, 'mobile-360-crop-heated.png'), fullPage: true });
 await m.locator('#segHeat button[data-v="unheated"]').click();
 
-// 다른 작물(냉이) 선택 + 검색
+// 다른 작물(냉이) 선택 + 검색 — 2026-12-19 정산 통계 연결 뒤 차트·정산 자료 표기가 나와야 함
 await m.locator('#cropSearch').fill('냉이');
 check('검색 "냉이" 결과 1개', await m.locator('#cropChips button').count() === 1);
 await m.locator('#cropChips button').first().click();
 check('냉이 결과 카드', (await m.locator('.res-card .res-name').innerText()) === '냉이');
+check('냉이 차트·정산 자료 표기', (await m.locator('#chartCard svg.chart').count()) === 1 && (await m.locator('#chartCard').innerText()).includes('정산 가격'));
+// 시장 통계가 없는 작물(녹두)은 예전처럼 안내만
+await m.locator('#cropSearch').fill('녹두');
+check('검색 "녹두" 결과 1개', await m.locator('#cropChips button').count() === 1);
+await m.locator('#cropChips button').first().click();
+check('녹두 결과 카드', (await m.locator('.res-card .res-name').innerText()) === '녹두');
 check('시장 통계 없는 작물 안내', (await m.locator('#chartCard').innerText()).includes('공개 도매시장 통계가 확보되지 않아'));
 await m.locator('#cropSearch').fill('');
 await m.locator('#cropChips button[data-crop="zucchini"]').click();
@@ -83,12 +89,15 @@ check('검색 "고들빼기" 결과 1개', await m.locator('#cropChips button').
 await m.locator('#cropChips button').first().click();
 check('고들빼기 결과 카드', (await m.locator('.res-card .res-name').innerText()) === '고들빼기');
 check('고들빼기 마감선·4단계 역산', await m.locator('.steps .step').count() === 4 && /\d+월 \d+일/.test(await m.locator('.deadline-box .big').innerText()), await m.locator('.deadline-box .big').innerText());
+check('고들빼기 정산 차트·마감선 근거', (await m.locator('#chartCard svg.chart').count()) === 1 && (await m.locator('#chartCard').innerText()).includes('정산 가격') && (await m.locator('.deadline-box').innerText()).includes('순별 평균가격'));
 await m.screenshot({ path: path.join(OUT, 'mobile-360-godeulppagi.png'), fullPage: true });
 await m.locator('#cropSearch').fill('고수');
 check('검색 "고수" 결과 1개', await m.locator('#cropChips button').count() === 1, String(await m.locator('#cropChips button').count()));
 await m.locator('#cropChips button').first().click();
 check('고수 결과 카드', (await m.locator('.res-card .res-name').innerText()) === '고수');
 check('고수는 농업기술길잡이 출처 표시', (await m.locator('.res-card').innerText()).includes('농업기술길잡이'));
+check('고수 정산 차트·마감선 근거', (await m.locator('#chartCard svg.chart').count()) === 1 && (await m.locator('.deadline-box').innerText()).includes('순별 평균가격'));
+check('고수 안내문에 단절 문구 없음', !(await m.locator('.res-card').innerText()).includes('아직 연결되지 않아'));
 await m.screenshot({ path: path.join(OUT, 'mobile-360-cilantro.png'), fullPage: true });
 
 // 초성 검색

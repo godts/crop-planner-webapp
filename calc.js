@@ -161,7 +161,7 @@
         const s = marketEntry.series[latest];
         cur = { name: latest + '년', monthly: s.monthly.map(x => ({ m: x.m, vol: x.tons, price: x.wonPerKg })), periods: s.periods.map(x => ({ m: x.m, p: x.p, vol: x.tons, price: x.wonPerKg })) };
       }
-      return { monthly, periods, cur, priceUnit: marketEntry.unit ? marketEntry.unit.price : '', volUnit: marketEntry.unit ? marketEntry.unit.volume : '', label: '주키니(정산 5개년)', normalName: '2021~2025 평균', note: marketEntry.method || '' };
+      return { monthly, periods, cur, priceUnit: marketEntry.unit ? marketEntry.unit.price : '', volUnit: marketEntry.unit ? marketEntry.unit.volume : '', label: marketEntry.label || ((marketEntry.item || '') + ' 정산 5개년'), normalName: '2021~2025 평균', note: marketEntry.method || '', sourceLabel: '농림축산식품부 도매시장 정산 가격 정보(전국 32개 공영도매시장)' };
     }
     if (!marketEntry.series && marketEntry.normal2021_2025) return marketSeries(marketEntry);
     if (!marketEntry.price && !marketEntry.volume) return null;
@@ -190,6 +190,7 @@
       priceUnit: marketEntry.priceUnit || '', volUnit: marketEntry.volumeUnit || '',
       label: marketEntry.label || '', normalName: '평년(2021~2025 안정 3개년)',
       note: marketEntry.note || marketEntry.method || '',
+      sourceLabel: 'KREI 농업관측센터 OASIS · 가락도매시장(서울특별시농수산식품공사)',
     };
   }
 

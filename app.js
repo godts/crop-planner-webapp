@@ -142,7 +142,7 @@
     if (p.startPassed) warn.push(`<div class="warnline"><b>파종 시기가 지났습니다</b> — 이 작형의 파종 마감일(계산값)이 ${p.sowPassedDays}일 전입니다. ‘직접 보정’에서 생육일수를 줄이거나 마감일을 늦춰 다시 계산하거나, 아래 다른 작형을 고르세요.</div>`);
     if (p.alignment === 'early') warn.push(`<div class="warnline ok">농사로 공식 파종기보다 <b>${p.alignDays}일 이릅니다</b> (${esc(p.official.sow || p.official.plant || '-')}). 노지 출하 전에 끝내려면 이만큼 앞당겨야 한다는 뜻입니다.</div>`);
     if (p.alignment === 'late') warn.push(`<div class="warnline">농사로 공식 파종기보다 <b>${p.alignDays}일 늦습니다</b> (${esc(p.official.sow || p.official.plant || '-')}). 마감선 안에 들어오는지 다시 확인하세요.</div>`);
-    if (p.deadlineBasis === 'official-peak') warn.push(`<div class="warnline">이 작물은 도매시장 통계가 없어 마감선을 <b>${esc(p.deadlineSource)}</b>로 잡았습니다.</div>`);
+    if (p.deadlineBasis === 'official-peak') warn.push(`<div class="warnline">${crop.market ? '도매시장 통계에서 가격이 뚜렷하게 내려가는 구간을 찾지 못해' : '이 작물은 도매시장 통계가 없어'} 마감선을 <b>${esc(p.deadlineSource)}</b>로 잡았습니다.</div>`);
     if (p.noSowInfo) warn.push(`<div class="warnline"><b>파종·정식 시기 수치가 없는 작형</b>입니다(다년생 산채·약초 등 수확기만 표기). 생육일수 70일 기본값으로 계산했으니 ‘직접 보정’에서 실제 생육일수를 넣으세요.</div>`);
     if (typeof state.formIndex !== 'number' && p.alternates) {
       const skipped = p.alternates.find(a => a.formIndex !== p.formIndex && a.startPassed && a.feasible === false) || p.alternates.find(a => a.formIndex < p.formIndex && a.startPassed);
@@ -291,7 +291,7 @@
         ${series.priceUnit ? `<span><i class="line" style="background:var(--amber)"></i>평균 경락가 · ${esc(series.priceUnit.split('(')[0].trim())}</span>` : ''}
       </div>
       ${pressHtml}
-      <p class="chart-note">${esc(name)}${gran === 'month' ? ' 월별' : ' 순별(초·중·하순)'} 값 · ${esc(series.note || '')}<br>자료: ${esc(crop.market === 'zucchini' ? '농림축산식품부 도매시장 정산 가격 정보(전국 32개 공영도매시장)' : 'KREI 농업관측센터 OASIS · 가락도매시장(서울특별시농수산식품공사)')}</p>`;
+      <p class="chart-note">${esc(name)}${gran === 'month' ? ' 월별' : ' 순별(초·중·하순)'} 값 · ${esc(series.note || '')}<br>자료: ${esc(series.sourceLabel || 'KREI 농업관측센터 OASIS · 가락도매시장(서울특별시농수산식품공사)')}</p>`;
 
     box.querySelectorAll('#segGran button').forEach(b => b.addEventListener('click', () => { state.gran = b.dataset.g; renderChart(crop, plan); }));
     box.querySelectorAll('#segWhich button').forEach(b => b.addEventListener('click', () => { if (b.disabled) return; state.seriesWhich = b.dataset.w; renderChart(crop, plan); }));
@@ -556,12 +556,13 @@
 
   // ---------- 출처 ----------
   function renderSources() {
+    const settleKeys = Object.keys(market).filter(k => market[k] && market[k].series && market[k].normal2021_2025);
     const items = [
       ...DATA.meta.sources,
       `지금 앱에는 ${crops.length}종이 들어 있습니다. 농사로 표준영농작업력에 오른 채소·특용·약용·산채·식량작목을 빠짐없이 넣고, 그 목록에 없는 고수·달래·열무·봄동·케일·참나물·세발나물·돌나물은 농업기술길잡이·농촌진흥청 그린매거진·한국임업진흥원 매뉴얼·도 농업기술원 자료로 보탰습니다.`,
       '마감선 계산: 도매시장 통계가 있는 작물은 순별 평균가격이 최고가의 75% 아래로 2순 연속 내려가기 직전(또는 공식 성출하기 종료)을 마감선으로 봅니다.',
       '권역 보정: 중부(논산) 기준, 남부는 마감 −10일·생육 5% 단축, 북부·강원은 마감 +10일·생육 8% 연장. 가온(열풍기)은 생육 10% 단축, 무가온 겨울은 내한성 작물만 가능(생육 20% 연장).',
-      '주키니호박 시장 통계: 2021~2025년 매월 5·15·25일(주말이면 다음 평일) 표본 3일/월을 전국 32개 공영도매시장 정산 자료에서 집계한 ‘표본일 하루 반입량(톤)’과 물량가중 원/kg 단가입니다.',
+      `정산 가격 정보 시장 통계(${settleKeys.length}종: 주키니호박·고들빼기·고수 등): 2021~2025년 매월 5·15·25일(주말·공휴일이면 다음 평일) 표본 3일/월을 전국 32개 공영도매시장 정산 자료에서 집계한 ‘표본일 하루 반입량(톤)’과 물량가중 원/kg 단가입니다.`,
     ];
     $('#srcList').innerHTML = items.map(s => `<li>${esc(s)}</li>`).join('');
   }

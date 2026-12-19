@@ -40,6 +40,9 @@ const gSteps = await p.locator('.steps .step b').allInnerTexts();
 check('고들빼기 역산 카드', gName === '고들빼기' && /\d+월 \d+일/.test(gDl) && gSteps.length === 4, `${gName} / 마감 ${gDl} / ${gSteps.join(' → ')}`);
 const gForm = await p.locator('.res-card .badge.form').innerText();
 check('고들빼기 작형 표시', gForm.length > 0, gForm);
+check('고들빼기 정산 차트·마감선 근거', (await p.locator('#chartCard svg.chart').count()) === 1 && (await p.locator('#chartCard').innerText()).includes('정산 가격') && (await p.locator('.deadline-box').innerText()).includes('순별 평균가격'), await p.locator('.deadline-box .why').innerText());
+check('고들빼기 단절 문구 없음', !(await p.locator('.res-card').innerText()).includes('아직 연결되지 않아'));
+await p.locator('#chartCard').screenshot({ path: path.join(OUT, `${tag}-mobile-360-godeulppagi-chart.png`) });
 await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-godeulppagi.png`), fullPage: true });
 
 // 고수
@@ -50,7 +53,25 @@ const cName = await p.locator('.res-card .res-name').innerText();
 const cDl = await p.locator('.deadline-box .big').innerText();
 check('고수 역산 카드', cName === '고수' && /\d+월 \d+일/.test(cDl), `${cName} / 마감 ${cDl}`);
 check('고수 출처(농업기술길잡이) 표기', (await p.locator('.res-card').innerText()).includes('농업기술길잡이'));
+check('고수 정산 차트·마감선 근거', (await p.locator('#chartCard svg.chart').count()) === 1 && (await p.locator('#chartCard').innerText()).includes('정산 가격') && (await p.locator('.deadline-box').innerText()).includes('순별 평균가격'), await p.locator('.deadline-box .why').innerText());
+await p.locator('#chartCard').screenshot({ path: path.join(OUT, `${tag}-mobile-360-cilantro-chart.png`) });
 await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-cilantro.png`), fullPage: true });
+
+// 냉이·시금치 등 새로 정산 통계가 붙은 작물 확인
+for (const nm of ['냉이', '시금치', '상추', '쪽파', '감자']) {
+  await p.locator('#cropSearch').fill(nm);
+  const btns = p.locator('#cropChips button');
+  const texts = await btns.allInnerTexts();
+  const idx = texts.map(t => t.trim()).indexOf(nm);
+  const one = idx >= 0;
+  await btns.nth(idx >= 0 ? idx : 0).click();
+  const nmTx = await p.locator('.res-card .res-name').innerText();
+  const dlOk = /\d+월 \d+일/.test(await p.locator('.deadline-box .big').innerText());
+  const chartOk = (await p.locator('#chartCard svg.chart').count()) === 1 && (await p.locator('#chartCard').innerText()).includes('정산 가격');
+  const marketDeadline = (await p.locator('.deadline-box').innerText()).includes('순별 평균가격');
+  check(`${nm} 카드·차트·마감선`, one && nmTx === nm && dlOk && chartOk && marketDeadline, `${nmTx} / ${await p.locator('.deadline-box .big').innerText()} / ${await p.locator('.deadline-box .why').innerText()}`);
+  if (nm === '냉이' || nm === '시금치') await p.locator('#chartCard').screenshot({ path: path.join(OUT, `${tag}-mobile-360-${nm}-chart.png`) });
+}
 
 // 초성 검색
 await p.locator('#cropSearch').fill('ㄱㄷㅃㄱ');
