@@ -74,6 +74,45 @@
   }
 
   // ---------- 공통: 후보 목록 HTML ----------
+  function won(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  function normalShort(name) {
+    const s = String(name || '');
+    if (/2021~2025\s*평균/.test(s)) return '2021~2025년';
+    return s || '평년';
+  }
+  function trendPhrase(tr, long) {
+    if (!tr) return '';
+    if (tr.dir === 'up') return long ? `수확기 후반으로 갈수록 +${tr.pct}% 상승` : `수확기 후반 ↗${tr.pct}%`;
+    if (tr.dir === 'down') return long ? `수확기 후반으로 갈수록 ${tr.pct}% 하락` : `수확기 후반 ↘${tr.pct}%`;
+    return long ? '수확기 가격은 평탄' : '수확기 가격 평탄';
+  }
+  /** 날짜로 찾기 카드 안 추천 근거 줄: 적기 · 수확기 시세 · 마감선 근거 */
+  function candidateReasonHtml(r) {
+    const rows = [];
+    const off = r.official || {};
+    const offTx = off.sow || off.plant || off.nursery || '';
+    let fit;
+    if (r.outOfWindow) fit = `공식 파종기 벗어남 ${r.windowDiff > 0 ? '+' : ''}${r.windowDiff}일`;
+    else if (r.windowDiff === 0) fit = `공식 파종기 안 (${offTx})`;
+    else if (r.windowDiff < 0) fit = `공식 파종기 시작 ${-r.windowDiff}일 전 (${offTx})`;
+    else fit = `공식 파종기 종료 ${r.windowDiff}일 후 (${offTx})`;
+    const winterNote = r.needHeat ? ' · 가온 필요'
+      : ((r.coldHardy && (r.notes || []).some(n => /무가온 겨울/.test(n))) ? ' · 내한성 있어 무가온 겨울 가능' : '');
+    rows.push(`<span class="cr"><b>적기</b>${esc(fit + winterNote)}</span>`);
+    if (r.price) {
+      const p = r.price;
+      rows.push(`<span class="cr"><b>수확기 시세</b>${esc(p.normalName)} 평균 <b>${won(p.avg)}${esc(p.unit)}</b> · 최고 ${esc(p.peak.label)} ${won(p.peak.price)}${esc(p.unit)}${p.trend ? ' · ' + esc(trendPhrase(p.trend, false)) : ''}</span>`);
+    } else {
+      rows.push(`<span class="cr"><b>수확기 시세</b>${r.series ? '경락가 통계 부족' : '도매시장 통계 없음'} — 공식 성출하기 기준</span>`);
+    }
+    if (r.deadlineBasis === 'market-weak' && r.weakStart) {
+      rows.push(`<span class="cr"><b>마감선</b>${esc(r.weakStart)}부터 ${r.price ? esc(normalShort(r.price.normalName)) + ' ' : ''}순별 평균가가 최고가의 75% 아래로 2순 연속 내려가기 직전</span>`);
+    } else {
+      rows.push(`<span class="cr"><b>마감선</b>${r.series && r.deadlineBasis === 'official-peak' ? '뚜렷한 가격 하락 구간이 없어 ' : ''}농사로 공식 성출하기 종료 기준</span>`);
+    }
+    return `<span class="c-reasons">${rows.join('')}</span>`;
+  }
+
   function candidateHtml(r, idx, source) {
     const risk = CC.riskOf(r.marginDays);
     const badges = [];
@@ -90,6 +129,7 @@
       <span class="c-right">
         <span class="c-margin">${marginText}<small>여유</small></span>
       </span>
+      ${candidateReasonHtml(r)}
     </button>`;
   }
 
@@ -107,11 +147,123 @@
     box.innerHTML = list.map(c => `<button type="button" data-crop="${c.id}" class="${c.id === state.cropId ? 'on' : ''}${(c.forms || []).length ? '' : ' muted'}" title="${esc(c.group)}${(c.forms || []).length ? '' : ' · 시기 수치 없음'}${c.market ? ' · 도매시장 통계 있음' : ''}">${esc(c.name)}</button>`).join('');
   }
 
-  function planForState(crop) {
+  function planOpts() {
     const opts = { heating: state.heating, region: state.region, today: TODAY };
     if (state.formIndex != null) opts.formIndex = state.formIndex;
     if (state.custom) opts.custom = state.custom;
-    return CC.planCrop(crop, crop.market ? market[crop.market] : null, opts);
+    return opts;
+  }
+  function planForState(crop) {
+    return CC.planCrop(crop, crop.market ? market[crop.market] : null, planOpts());
+  }
+
+  /** 작물로 찾기 상단: 앞으로의 방향 블록 */
+  function buildDirectionHtml(d) {
+    if (!d || !d.ok) return '';
+    const F = dt => CC.koDate(dt);
+    const t = d.target; const cur = d.cur;
+    let tag = ''; let cls = ''; let main = ''; let sub = '';
+    if (d.status === 'now') {
+      tag = '지금 심기 좋음'; cls = 'now';
+      const days = CC.diffDays(cur.sow, TODAY);
+      main = `지금(또는 ${F(cur.sow)}까지) 심으면 첫 수확을 ${F(cur.harvestStart)}경부터 시작해 노지 출하 마감선(${F(cur.deadline)}) 전에 수확·판매를 마칠 수 있습니다.`;
+      const offTx = t.official.sow || t.official.plant || '';
+      if (cur.alignment === 'inside') sub = `농사로 공식 파종기(${offTx}) 안이고, 계산상 파종 마감일까지 ${days}일 여유가 있습니다.`;
+      else if (cur.alignment === 'early') sub = `마감선 안에 끝내려면 공식 파종기(${offTx})보다 ${cur.alignDays}일 앞당겨 심어야 합니다. 파종 마감일까지 ${days}일 여유.`;
+      else sub = `공식 파종기(${offTx})는 지났지만, 계산상 파종 마감일까지 ${days}일 남아 있습니다.`;
+    } else if (d.status === 'next') {
+      tag = '지금은 늦음 · 다음 시기'; cls = 'next';
+      const yr = t.yearsAhead > 0 ? `${t.sow.getUTCFullYear()}년 ` : '';
+      const F2 = dt => (t.yearsAhead > 0 ? `${dt.getUTCFullYear()}년 ` : '') + F(dt);
+      const why = cur.startPassed ? `${esc(cur.formName)} 파종 마감일이 ${cur.sowPassedDays}일 지났습니다. ` : '';
+      main = `${why}다음에 가장 먼저 돌아오는 <b>${esc(t.formName)}</b> 파종 시기(${yr}${F(t.sow)}경)에 맞추는 방향이 좋습니다.`;
+      sub = `그때 심으면 첫 수확 ${F2(t.harvestStart)}경~${F2(t.harvestEnd)}, 마감선 ${F2(t.deadline)} 안에 수확·판매를 마칩니다.`;
+      if (t.officialSow) sub += ` 공식 파종기는 ${F(t.officialSow.start)}경~${F(t.officialSow.end)}경.`;
+      if (t.needHeat && d.heating === 'unheated') sub += ' 이 작형은 무가온으로는 어려워 가온(열풍기)이 필요합니다.';
+    } else if (d.status === 'heat') {
+      tag = '가온 필요'; cls = 'heat';
+      main = `선택한 ${esc(cur.formName)}은 무가온으로 겨울을 나기 어려워 지금 시기에는 가온(열풍기)이 필요합니다.`;
+      sub = `가온으로 바꾸면 지금(또는 ${F(cur.sow)}까지) 파종해 ${F(cur.harvestStart)}~${F(cur.harvestEnd)} 수확, 마감선 ${F(cur.deadline)} 안에 마칠 수 있습니다.`;
+      const nu = d.nextUsable;
+      if (nu && nu.formIndex !== cur.formIndex) {
+        const y2 = nu.yearsAhead > 0 ? `${nu.sow.getUTCFullYear()}년 ` : '';
+        sub += ` 무가온에서는 ${esc(nu.formName)} ${y2}${F(nu.sow)}경 파종이 다음 시기입니다.`;
+      }
+    } else {
+      tag = '파종 시기 확인 필요'; cls = 'late';
+      main = '지금 조건에서 1년 안에 수확을 마칠 수 있는 파종 시기를 찾지 못했습니다. ‘직접 보정’에서 생육일수를 확인하세요.';
+    }
+    let best = '';
+    if (d.bestByPrice) {
+      const b = d.bestByPrice;
+      const yb = b.yearsAhead > 0 ? `${b.sow.getUTCFullYear()}년 ` : '';
+      if (b.sameAsTarget) {
+        best = `현재 조건에서 시세까지 보면 ${esc(b.formName)}이(가) 가장 유리합니다 — 수확기 평균 ${won(b.avg)}${esc(b.unit)}.`;
+      } else {
+        best = `앞으로 돌아오는 작형 중 시세로는 <b>${esc(b.formName)}</b>(${yb}${F(b.sow)}경 파종 · 수확기 평균 ${won(b.avg)}${esc(b.unit)})이(가) 더 유리합니다.`;
+      }
+    }
+    return `<div class="dir-box ${cls}">
+      <div class="dir-head"><span class="dir-tag ${cls}">${esc(tag)}</span><b>앞으로의 방향</b></div>
+      <p class="dir-main">${main}</p>
+      ${sub ? `<p class="dir-sub">${sub}</p>` : ''}
+      ${best ? `<p class="dir-best">${best}</p>` : ''}
+    </div>`;
+  }
+
+  /** 작물로 찾기 상단: 추천 근거 블록(재배시기 · 시세 · 마감선 · 작형 비교) */
+  function buildReasonHtml(d) {
+    if (!d || !d.ok) return '';
+    const t = d.target;
+    const rows = [];
+    const off = t.official || {};
+    const adj = (t.adjustments || []).filter(s => !/파종·정식 시기 수치가 없어/.test(s));
+    const schedParts = [];
+    if (off.sow) schedParts.push(`씨뿌림 ${off.sow}`);
+    if (off.plant) schedParts.push(`아주심기 ${off.plant}`);
+    if (off.harvest) schedParts.push(`수확기 ${off.harvest}`);
+    if (off.peak) schedParts.push(`성출하기 ${off.peak}`);
+    rows.push({
+      k: '재배시기',
+      v: `농사로 표준영농작업력 ‘${esc(t.formName)}’ — ${esc(schedParts.join(' · ') || '-')}. 조건 보정: ${esc(CC.HEAT_LABEL[d.heating])} · ${esc(CC.REGION_LABEL[d.region])} — ${esc(adj.length ? adj.join(' · ') : '추가 보정 없음')}`,
+    });
+    if (d.price) {
+      const p = d.price;
+      const tr = trendPhrase(p.trend, true);
+      let best = '';
+      if (d.bestPeriod) best = `평균 경락가가 가장 높은 구간은 <b>${esc(d.bestPeriod.label)} ${won(d.bestPeriod.price)}${esc(d.bestPeriod.unit)}</b>. `;
+      rows.push({
+        k: '시세',
+        v: `${esc(d.bestPeriod ? d.bestPeriod.normalName : p.normalName)} 기준 — ${best}이 작형 수확기(${CC.mdd(t.harvestStart)}~${CC.mdd(t.harvestEnd)}) 평균은 <b>${won(p.avg)}${esc(p.unit)}</b>${p.peak ? ` · 최고 ${esc(p.peak.label)} ${won(p.peak.price)}${esc(p.unit)}` : ''}${tr ? ` · ${esc(tr)}` : ''}.`,
+      });
+    } else {
+      rows.push({ k: '시세', v: d.hasMarket ? '이 작물은 도매시장 반입량 통계만 있고 경락가 통계가 없어 시세 근거를 쓰지 않았습니다.' : '공개 도매시장 경락가 통계가 없는 작물(99종 중 11종)이라 시세 근거를 쓰지 않았습니다.' });
+    }
+    const dl = d.deadline || {};
+    const TD = dt => (t.yearsAhead > 0 ? `${dt.getUTCFullYear()}년 ` : '') + CC.koDate(dt);
+    if (dl.basis === 'market-weak' && dl.weakStart) {
+      const u = d.price ? d.price.unit : (d.bestPeriod ? d.bestPeriod.unit : '');
+      rows.push({
+        k: '마감선',
+        v: `${esc(normalShort(d.price ? d.price.normalName : ''))} 순별 평균가가 최고 ${won(dl.maxPrice)}${esc(u)}의 75% 아래(${won(dl.weakPrice)}${esc(u)})로 2순 연속 내려가기 시작하는 <b>${esc(dl.weakStart)}</b> 직전을 마감선(${TD(t.deadline)})으로 계산했습니다 — 노지 출하량이 늘며 값이 꺾이는 시점입니다.`,
+      });
+    } else if (d.hasPrice) {
+      rows.push({ k: '마감선', v: `가격이 최고가의 75% 아래로 2순 연속 내려가는 구간이 뚜렷하지 않아 농사로 공식 성출하기 종료를 마감선(${TD(t.deadline)})으로 계산했습니다.` });
+    } else {
+      rows.push({ k: '마감선', v: `공개 도매시장 경락가 통계가 없어 농사로 표준영농작업력의 성출하기(수확기) 종료를 기준으로 마감선(${TD(t.deadline)})을 계산했습니다.` });
+    }
+    if (d.bestByPrice && !d.bestByPrice.sameAsTarget) {
+      const b = d.bestByPrice;
+      const yb = b.yearsAhead > 0 ? `${b.sow.getUTCFullYear()}년 ` : '';
+      rows.push({
+        k: '작형 비교',
+        v: `앞으로 돌아오는 작형 중에서는 <b>${esc(b.formName)}</b>(${yb}${CC.koDate(b.sow)}경 파종)의 수확기 평균 경락가가 ${won(b.avg)}${esc(b.unit)}으로 가장 높습니다${b.yearsAhead > 0 ? ' — 다음 순번 기준' : ''}.`,
+      });
+    }
+    return `<div class="reason-box">
+      <div class="reason-title">추천 근거</div>
+      <ul class="reason-list">${rows.map(r => `<li><span class="rk">${esc(r.k)}</span><span class="rv">${r.v}</span></li>`).join('')}</ul>
+    </div>`;
   }
 
   function renderCropPanel() {
@@ -137,6 +289,9 @@
     const risk = CC.riskOf(p.daysLeftToDeadline);
     const F = d => CC.koDate(d);
     const FY = d => `<small>${d.toISOString().slice(0, 4)}년</small>`;
+    const dir = CC.cropDirection(crop, crop.market ? market[crop.market] : null, planOpts());
+    const dirHtml = buildDirectionHtml(dir);
+    const reasonHtml = buildReasonHtml(dir);
     const warn = [];
     if (p.needHeat) warn.push(`<div class="warnline"><b>가온(열풍기) 필요</b> — ${esc(crop.name)}은(는) 무가온으로 겨울(12~2월)을 나기 어렵습니다. 위에서 ‘가온(열풍기)’을 골라 보세요.</div>`);
     if (p.startPassed) warn.push(`<div class="warnline"><b>파종 시기가 지났습니다</b> — 이 작형의 파종 마감일(계산값)이 ${p.sowPassedDays}일 전입니다. ‘직접 보정’에서 생육일수를 줄이거나 마감일을 늦춰 다시 계산하거나, 아래 다른 작형을 고르세요.</div>`);
@@ -169,6 +324,9 @@
           <span class="badge ok">${esc(CC.REGION_LABEL[state.region])}</span>
         </div>
         ${crop.note ? `<p class="hint" style="margin-top:4px">${esc(crop.note)}</p>` : ''}
+
+        ${dirHtml}
+        ${reasonHtml}
 
         <div class="deadline-box">
           <div class="lab">노지 출하·단가 하락 마감선</div>

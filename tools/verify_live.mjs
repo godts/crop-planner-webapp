@@ -42,6 +42,13 @@ const gForm = await p.locator('.res-card .badge.form').innerText();
 check('고들빼기 작형 표시', gForm.length > 0, gForm);
 check('고들빼기 정산 차트·마감선 근거', (await p.locator('#chartCard svg.chart').count()) === 1 && (await p.locator('#chartCard').innerText()).includes('정산 가격') && (await p.locator('.deadline-box').innerText()).includes('순별 평균가격'), await p.locator('.deadline-box .why').innerText());
 check('고들빼기 단절 문구 없음', !(await p.locator('.res-card').innerText()).includes('아직 연결되지 않아'));
+{
+  const dirTx = await p.locator('.dir-box').innerText();
+  const reasonTx = await p.locator('.reason-box').innerText();
+  check('고들빼기 앞으로의 방향·추천 근거 블록', dirTx.includes('앞으로의 방향') && dirTx.includes('지금 심기 좋음') && reasonTx.includes('평균 경락가가 가장 높은 구간') && reasonTx.includes('75%') && reasonTx.includes('원/kg'), dirTx.replace(/\n/g, ' ').slice(0, 70));
+  await p.locator('.dir-box').screenshot({ path: path.join(OUT, `${tag}-mobile-360-dir-godeulppagi.png`) });
+  await p.locator('.reason-box').screenshot({ path: path.join(OUT, `${tag}-mobile-360-reason-godeulppagi.png`) });
+}
 await p.locator('#chartCard').screenshot({ path: path.join(OUT, `${tag}-mobile-360-godeulppagi-chart.png`) });
 await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-godeulppagi.png`), fullPage: true });
 
@@ -54,6 +61,8 @@ const cDl = await p.locator('.deadline-box .big').innerText();
 check('고수 역산 카드', cName === '고수' && /\d+월 \d+일/.test(cDl), `${cName} / 마감 ${cDl}`);
 check('고수 출처(농업기술길잡이) 표기', (await p.locator('.res-card').innerText()).includes('농업기술길잡이'));
 check('고수 정산 차트·마감선 근거', (await p.locator('#chartCard svg.chart').count()) === 1 && (await p.locator('#chartCard').innerText()).includes('정산 가격') && (await p.locator('.deadline-box').innerText()).includes('순별 평균가격'), await p.locator('.deadline-box .why').innerText());
+check('고수 앞으로의 방향·추천 근거 블록', (await p.locator('.dir-box').innerText()).includes('앞으로의 방향') && (await p.locator('.reason-box').innerText()).includes('원/kg'));
+await p.locator('.dir-box').screenshot({ path: path.join(OUT, `${tag}-mobile-360-dir-cilantro.png`) });
 await p.locator('#chartCard').screenshot({ path: path.join(OUT, `${tag}-mobile-360-cilantro-chart.png`) });
 await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-cilantro.png`), fullPage: true });
 
@@ -70,6 +79,7 @@ for (const nm of ['냉이', '시금치', '상추', '쪽파', '감자']) {
   const chartOk = (await p.locator('#chartCard svg.chart').count()) === 1 && (await p.locator('#chartCard').innerText()).includes('정산 가격');
   const marketDeadline = (await p.locator('.deadline-box').innerText()).includes('순별 평균가격');
   check(`${nm} 카드·차트·마감선`, one && nmTx === nm && dlOk && chartOk && marketDeadline, `${nmTx} / ${await p.locator('.deadline-box .big').innerText()} / ${await p.locator('.deadline-box .why').innerText()}`);
+  check(`${nm} 방향·근거 블록`, (await p.locator('.dir-box').count()) === 1 && (await p.locator('.reason-box').count()) === 1 && (await p.locator('.dir-box').innerText()).includes('앞으로의 방향'));
   if (nm === '냉이' || nm === '시금치') await p.locator('#chartCard').screenshot({ path: path.join(OUT, `${tag}-mobile-360-${nm}-chart.png`) });
 }
 
@@ -95,6 +105,20 @@ await p.locator('#tabs button[data-tab="crop"]').click();
 await p.locator('#cropChips button[data-crop="zucchini"]').click();
 check('차트 SVG', await p.locator('#chartCard svg.chart').count() === 1);
 await p.locator('#chartCard').screenshot({ path: path.join(OUT, `${tag}-mobile-360-chart.png`) });
+
+// 날짜로 찾기 — 후보마다 추천 근거 줄
+await p.locator('#tabs button[data-tab="date"]').click();
+await p.locator('#dateQuick button').nth(1).click();
+const nLiveCand = await p.locator('#candList .cand').count();
+if (nLiveCand > 0) {
+  const firstTx = await p.locator('#candList .cand').first().innerText();
+  const crN = await p.locator('#candList .cand').first().locator('.c-reasons .cr').count();
+  check('날짜로 찾기 후보 카드 추천 근거(적기·수확기 시세·마감선)', crN === 3 && firstTx.includes('적기') && firstTx.includes('수확기 시세') && firstTx.includes('마감선') && firstTx.includes('평균'), `후보 ${nLiveCand}개 / cr=${crN}`);
+  await p.locator('#candList .cand').first().screenshot({ path: path.join(OUT, `${tag}-mobile-360-date-cand.png`) });
+  await p.screenshot({ path: path.join(OUT, `${tag}-mobile-360-date.png`), fullPage: true });
+} else {
+  check('날짜로 찾기 후보 카드 추천 근거(적기·수확기 시세·마감선)', false, '후보 없음');
+}
 
 check('JS 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
 
