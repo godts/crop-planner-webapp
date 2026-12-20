@@ -98,6 +98,7 @@ await m.locator('#dateInput').dispatchEvent('change');
   check('후보 카드 오른쪽 라벨이 마감 여유', allMarginLabel && (await m.locator('#candList .cand').first().locator('.c-margin').innerText()).replace(/\s+/g, ' ').includes('마감 여유'), (await m.locator('#candList .cand').first().locator('.c-margin').innerText()).replace(/\s+/g, ' '));
   check('마감 여유 일수 = 엔진 marginDays', (await m.locator('#candList .cand').first().locator('.c-margin').innerText()).replace(/\s+/g, ' ').startsWith(`D+${exp[0].margin}`), `D+${exp[0].margin}`);
   await m.locator('#panel-date').scrollIntoViewIfNeeded();
+  await m.evaluate(() => window.scrollTo(0, 0));
   await m.screenshot({ path: path.join(OUT, 'plan-prep14-date-mobile360.png'), fullPage: true });
   await m.locator('#candList .cand').first().screenshot({ path: path.join(OUT, 'plan-prep14-date-card-mobile360.png') });
 }
@@ -170,7 +171,9 @@ await m.locator('#tabs button[data-tab="timeline"]').click();
   check('두 작물 사이 공백이 정확히 14일', gapDays === 14, `${he} → ${sow2} · 공백 ${gapDays}일`);
   const svgBand = await m.locator('#tlChart svg.tl rect[stroke-dasharray]').count();
   check('간트 차트에 밭 준비 구간 점선 칸 표시', svgBand >= 1, String(svgBand));
+  await m.evaluate(() => window.scrollTo(0, 0));
   await m.screenshot({ path: path.join(OUT, 'plan-prep14-timeline-mobile360.png'), fullPage: true });
+  await m.locator('#panel-timeline .card').first().screenshot({ path: path.join(OUT, 'plan-prep14-timeline-card-mobile360.png'), style: 'header.top{position:static !important}' });
   await m.locator('#tlChart').screenshot({ path: path.join(OUT, 'plan-prep14-timeline-chart-mobile360.png') });
 
   // 타임라인에서 준비 0일로 바꾸면 다음 후보 기준일이 바로 다음 날로
