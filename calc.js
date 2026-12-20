@@ -648,6 +648,15 @@
 
   // ---------- 날짜로 찾기 ----------
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  // 밭 준비 기간(하우스가 비는 날부터 전 작물 정리·토양 살균·가스 빼기·지온 잡기): 화면 기본 14일, 조절 0~30일
+  const PREP_DAYS_DEFAULT = 14;
+  const PREP_DAYS_MAX = 30;
+  /** opts.prepDays → 0~30 정수 (없거나 잘못된 값이면 기본 0 — 기존 날짜로 찾기 동작 유지) */
+  function normalizePrepDays(v) {
+    const n = Math.round(+v || 0);
+    if (!isFinite(n) || n < 0) return 0;
+    return Math.min(PREP_DAYS_MAX, n);
+  }
   /** 시세 요약의 단가(원/kg 등) → kg당 가격. 무게(Kg) 표기가 없으면(원/20개 등) null */
   function pricePerKgOf(price) {
     if (!price || !(price.avg > 0)) return null;
@@ -695,14 +704,19 @@
   }
 
   /** recommendByDate(dateStr, crops, market, opts) → 그 날 하우스가 비면 심을 수 있는 후보
-   * opts: {heating, region, today, toleranceDays(기본 7), allowOutOfWindow(bool), sort:'recommend'(기본)|'margin'}
+   * opts: {heating, region, today, toleranceDays(기본 7), allowOutOfWindow(bool), sort:'recommend'(기본)|'margin',
+   *        prepDays(기본 0, 0~30)}
+   * prepDays > 0이면 하우스가 비는 날(dateStr)에 prepDays일을 더한 날(actualSowDate)을 실제 파종일로 보고 계산한다.
    * 기본 추천순: 가온 불필요 → 공식 파종기 안 → 시세 확인 작물 → 시세(수확기 평균가·연평균 대비 우위)·적기 적합도·안전 여유 점수
    * sort:'margin' 이면 예전처럼 마감선 여유일 내림차순.
    */
   function recommendByDate(dateStr, crops, market, opts) {
     opts = opts || {};
-    const D0 = new Date(dateStr + 'T00:00:00Z');
-    if (isNaN(D0)) return [];
+    const houseFree = new Date(dateStr + 'T00:00:00Z');
+    if (isNaN(houseFree)) return [];
+    const prepDays = normalizePrepDays(opts.prepDays);
+    // 하우스가 비는 날 + 밭 준비 기간 = 실제 파종일
+    const D0 = prepDays > 0 ? addDays(houseFree, prepDays) : houseFree;
     const heating = opts.heating || 'unheated';
     const region = opts.region || 'central';
     const tol = opts.toleranceDays == null ? 7 : opts.toleranceDays;
@@ -768,7 +782,8 @@
         const price = harvestPriceSummary(series, harvestStartT, harvestEndT);
         const cand = {
           cropId: crop.id, cropName: crop.name, group: crop.group, formIndex: crop.forms.indexOf(form), formName: form.name, formType: form.type,
-          sow: D0, harvestStart: harvestStartT, harvestEnd: harvestEndT, deadline: deadlineReal,
+          sow: D0, prepDays, houseFreeDate: houseFree, actualSowDate: D0,
+          harvestStart: harvestStartT, harvestEnd: harvestEndT, deadline: deadlineReal,
           marginDays: margin, risk, needHeat, outOfWindow: !inOfficial, windowDiff, withinTolerance: Math.abs(windowDiff) <= tol,
           windowRemain: inOfficial ? Math.max(0, span - rel) / Math.max(1, span) : null,
           growDays: growDaysAdj, harvestDays: tmpl.harvestDays,
@@ -805,19 +820,22 @@
     return out;
   }
 
-  /** 이어 심기: 기준일(하우스가 비는 날) 이후 심을 수 있는 후보 — recommendByDate에서 현재 작물 제외 */
+  /** 이어 심기: 기준일(하우스가 비는 날) 이후 심을 수 있는 후보 — recommendByDate에서 현재 작물 제외
+   * opts.prepDays > 0이면 afterDate(하우스가 비는 날) + prepDays를 실제 파종일로 계산한다. */
   function nextCandidates(afterDate, crops, market, opts) {
     const exclude = (opts && opts.excludeIds) || [];
     const dateStr = typeof afterDate === 'string' ? afterDate : ymd(afterDate);
     return recommendByDate(dateStr, crops, market, opts).filter(c => !exclude.includes(c.cropId));
   }
 
-  /** 1년 타임라인 연결: 기존 시즌 목록의 마지막 수확 종료 다음 날부터 이어 심기 후보 */
+  /** 1년 타임라인 연결: 마지막 수확이 끝난 다음 날(하우스가 비는 날)부터 밭 준비 기간(prepDays) 뒤에
+   *  이어 심기 후보 — 실제 파종일 = last.harvestEnd + 1일 + prepDays */
   function chainNext(timeline, crops, market, opts) {
     if (!timeline || !timeline.length) return [];
     const last = timeline[timeline.length - 1];
-    const after = addDays(new Date(last.harvestEnd + 'T00:00:00Z'), 1);
-    return nextCandidates(after, crops, market, Object.assign({}, opts, { excludeIds: timeline.map(t => t.cropId) }));
+    const after = addDays(new Date(last.harvestEnd + 'T00:00:00Z'), 1); // 하우스가 비는 날
+    const prepDays = normalizePrepDays(opts && opts.prepDays);
+    return nextCandidates(after, crops, market, Object.assign({}, opts, { prepDays, excludeIds: timeline.map(t => t.cropId) }));
   }
 
   /** 여름 휴경/토양소독 구간 찾기: 타임라인의 빈 구간 중 6~8월에 30일 이상 비는 곳 */
@@ -894,7 +912,7 @@
   }
 
   return {
-    DAY, YEAR0, PART_LABEL, REGION_LABEL, HEAT_LABEL, REGION,
+    DAY, YEAR0, PART_LABEL, REGION_LABEL, HEAT_LABEL, REGION, PREP_DAYS_DEFAULT, PREP_DAYS_MAX, normalizePrepDays,
     mk, addDays, diffDays, ymd, mdd, koDate, koDateY, doy, mdOfDoy, shiftYears,
     resolveRange, midOfRange, rangeText, periodOfDoy, doyOfPeriod,
     formTemplate, marketSeries, findDeadline, volumePressure, adjustFactors, rankForms,

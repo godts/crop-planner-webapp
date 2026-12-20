@@ -211,6 +211,9 @@ await m.locator('#btnCustReset').click();
 // 날짜로 찾기
 await m.locator('#tabs button[data-tab="date"]').click();
 check('날짜 입력 기본값', /^\d{4}-\d{2}-\d{2}$/.test(await m.locator('#dateInput').inputValue()), await m.locator('#dateInput').inputValue());
+// 2026-12-20 추가: 기존 날짜로 찾기 점검은 밭 준비 0일 기준으로 하고, 기본 14일은 별도 점검(verify_prep.mjs)
+check('밭 준비 기간 기본 14일', (await m.locator('#prepInput').inputValue()) === '14' && (await m.locator('#prepBox button[data-prep="14"]').getAttribute('class')).includes('on'));
+await m.locator('#prepBox button[data-prep="0"]').click();
 await m.locator('#dateInput').fill('2026-12-20');
 await m.locator('#dateInput').dispatchEvent('change');
 const totalCand = parseInt(await m.locator('#candCount').innerText(), 10);

@@ -139,6 +139,8 @@ await p.locator('#chartCard').screenshot({ path: path.join(OUT, `${tag}-mobile-3
 
 // 날짜로 찾기 — 후보는 기본 5개 + 더 보기, 카드마다 한 줄 요약 + 근거 보기 토글
 await p.locator('#tabs button[data-tab="date"]').click();
+check('운영 밭 준비 기간 기본 14일 컨트롤·실제 파종일 표시', (await p.locator('#prepInput').inputValue()) === '14' && (await p.locator('#prepBox button[data-prep="14"]').getAttribute('class')).includes('on') && /하우스 비움 \+ 밭 준비 14일 → .+ 파종 기준/.test((await p.locator('#prepResult').innerText()).trim()), await p.locator('#prepResult').innerText());
+await p.locator('#prepBox button[data-prep="0"]').click(); // 기존 점검은 밭 준비 0일 기준
 await p.locator('#dateQuick button').nth(1).click();
 const totalLive = parseInt(await p.locator('#candCount').innerText(), 10);
 const nLiveCand = await p.locator('#candList .cand').count();

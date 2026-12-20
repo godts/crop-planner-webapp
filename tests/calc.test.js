@@ -723,3 +723,86 @@ test('첫 화면 바로가기: shortcutNowCrops는 오늘 추천순 후보(가�
     }
   }
 });
+
+// ---------- 밭 준비 기간(prepDays) 2026-12-20 추가 ----------
+test('밭 준비 기간: 기본값 0 — 하우스가 비는 날을 그대로 파종일로 본다(기존 동작 유지)', () => {
+  assert.equal(C.PREP_DAYS_DEFAULT, 14);
+  assert.equal(C.PREP_DAYS_MAX, 30);
+  assert.equal(C.normalizePrepDays(undefined), 0);
+  const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central' });
+  assert.ok(rec.length >= 3);
+  for (const r of rec) {
+    assert.equal(C.ymd(r.sow), '2026-12-19');
+    assert.equal(C.ymd(r.actualSowDate), '2026-12-19');
+    assert.equal(C.ymd(r.houseFreeDate), '2026-12-19');
+    assert.equal(r.prepDays, 0);
+  }
+});
+
+test('밭 준비 기간: prepDays 14 — 실제 파종일 = 하우스가 비는 날 + 14일(12/20 → 1/3), 0일의 14일 뒤 찾기와 같은 결과', () => {
+  const opts = { heating: 'unheated', region: 'central' };
+  const rec14 = C.recommendByDate('2026-12-20', cropsData.crops, market, Object.assign({ prepDays: 14 }, opts));
+  const recShifted = C.recommendByDate('2027-01-03', cropsData.crops, market, opts);
+  assert.ok(rec14.length >= 1);
+  assert.equal(rec14.length, recShifted.length);
+  for (const r of rec14) {
+    assert.equal(C.ymd(r.houseFreeDate), '2026-12-20');
+    assert.equal(C.ymd(r.sow), '2027-01-03');
+    assert.equal(C.ymd(r.actualSowDate), '2027-01-03');
+    assert.equal(r.prepDays, 14);
+  }
+  assert.deepEqual(
+    rec14.map(r => [r.cropId, r.formName, C.ymd(r.sow), C.ymd(r.harvestStart), C.ymd(r.harvestEnd), C.ymd(r.deadline), r.marginDays, r.score]),
+    recShifted.map(r => [r.cropId, r.formName, C.ymd(r.sow), C.ymd(r.harvestStart), C.ymd(r.harvestEnd), C.ymd(r.deadline), r.marginDays, r.score])
+  );
+  // 0일(당일 파종)과는 다른 날짜 기준이다
+  const rec0 = C.recommendByDate('2026-12-20', cropsData.crops, market, opts);
+  assert.equal(C.ymd(rec0[0].sow), '2026-12-20');
+  assert.notDeepEqual(rec14.map(r => r.cropId), rec0.map(r => r.cropId));
+  // 0으로 바꾸면 원래 날짜로 돌아온다
+  const recZ = C.recommendByDate('2026-12-20', cropsData.crops, market, Object.assign({ prepDays: 0 }, opts));
+  assert.deepEqual(recZ.map(r => r.cropId), rec0.map(r => r.cropId));
+});
+
+test('밭 준비 기간: 0~30일 범위로 자른다 — 45일은 30일, 음수·문자열은 0일', () => {
+  assert.equal(C.normalizePrepDays(45), 30);
+  assert.equal(C.normalizePrepDays(-3), 0);
+  assert.equal(C.normalizePrepDays('abc'), 0);
+  assert.equal(C.normalizePrepDays('7'), 7);
+  const rec = C.recommendByDate('2026-12-20', cropsData.crops, market, { heating: 'unheated', region: 'central', prepDays: 45 });
+  for (const r of rec) { assert.equal(r.prepDays, 30); assert.equal(C.ymd(r.sow), '2027-01-19'); }
+});
+
+test('이어 심기: nextCandidates·chainNext도 밭 준비 기간만큼 미뤄 다음 작물을 찾는다', () => {
+  const opts = { heating: 'heated', region: 'central' };
+  const next14 = C.nextCandidates('2027-04-01', cropsData.crops, market, Object.assign({ prepDays: 14, excludeIds: ['zucchini'] }, opts));
+  assert.ok(next14.length >= 1);
+  for (const r of next14) {
+    assert.equal(C.ymd(r.houseFreeDate), '2027-04-01');
+    assert.equal(C.ymd(r.sow), '2027-04-15');
+    assert.equal(r.prepDays, 14);
+  }
+  const tl = [{ cropId: 'zucchini', formName: '촉성재배', sow: '2026-12-08', harvestStart: '2027-02-11', harvestEnd: '2027-03-31' }];
+  const ch14 = C.chainNext(tl, cropsData.crops, market, Object.assign({ prepDays: 14 }, opts));
+  assert.ok(ch14.length >= 1);
+  for (const r of ch14) {
+    assert.equal(C.ymd(r.sow), '2027-04-15'); // 수확 종료 3/31 + 1일 + 밭 준비 14일
+    assert.equal(C.ymd(r.houseFreeDate), '2027-04-01');
+    assert.notEqual(r.cropId, 'zucchini');
+    assert.ok(r.harvestEnd <= r.deadline);
+  }
+  // 기본값(0일)은 수확 종료 다음 날 그대로 파종
+  const ch0 = C.chainNext(tl, cropsData.crops, market, opts);
+  for (const r of ch0) assert.equal(C.ymd(r.sow), '2027-04-01');
+  // 준비 기간이 길수록 다음 작물 후보는 적거나 같고 파종일은 뒤로 밀린다
+  const ch30 = C.chainNext(tl, cropsData.crops, market, Object.assign({ prepDays: 30 }, opts));
+  for (const r of ch30) assert.equal(C.ymd(r.sow), '2027-05-01');
+});
+
+test('첫 화면 바로가기 칩(shortcutNowCrops)은 밭 준비 0일·오늘 파종 기준 그대로다', () => {
+  const T = C.mk(2026, 12, 19);
+  const list = C.shortcutNowCrops(cropsData.crops, market, { heating: 'unheated', region: 'central', today: T, limit: 5 });
+  const rec = C.recommendByDate('2026-12-19', cropsData.crops, market, { heating: 'unheated', region: 'central', today: T });
+  assert.deepEqual(list.map(x => x.cropId), rec.filter(r => !r.needHeat && !r.outOfWindow).slice(0, 5).map(r => r.cropId));
+  assert.ok(list.every(x => x.marginDays === rec.find(r => r.cropId === x.cropId).marginDays));
+});

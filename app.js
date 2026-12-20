@@ -19,6 +19,7 @@
     cropId: 'zucchini', formIndex: null, custom: null,
     grp: '전체', q: '',
     date: CC.ymd(CC.addDays(TODAY, 1)), allowOut: false, dateSort: 'recommend',
+    prepDays: CC.PREP_DAYS_DEFAULT, // 밭 준비 기간(일) — 화면 기본 14일, 0~30일
     dateShowAll: false, dateSig: '',
     timeline: [], seriesWhich: 'normal', gran: 'month',
     lastCands: [],
@@ -139,15 +140,16 @@
     if (r.needHeat) badges.push('<span class="badge heat">가온 필요</span>');
     if (r.outOfWindow) badges.push(`<span class="badge heat">공식 시기 ${r.windowDiff > 0 ? '+' : ''}${r.windowDiff}일</span>`);
     const marginText = r.marginDays >= 0 ? `D+${r.marginDays}` : 'D' + r.marginDays;
+    const sowTx = r.prepDays ? `파종 ${CC.mdd(r.sow)} · ` : '';
     return `<div class="cand" data-cand="${idx}" data-src="${source}">
       <button type="button" class="c-pick" aria-label="${esc(r.cropName)} ${esc(r.formName)} 작물로 찾기 결과 보기">
         <span>
           <span class="c-name">${esc(r.cropName)}<small>${esc(r.formName)}</small></span>
-          <span class="c-harv">예상 수확 ${CC.mdd(r.harvestStart)} ~ ${CC.mdd(r.harvestEnd)} · 마감선 ${CC.koDate(r.deadline)}</span>
+          <span class="c-harv">${sowTx}예상 수확 ${CC.mdd(r.harvestStart)} ~ ${CC.mdd(r.harvestEnd)} · 마감선 ${CC.koDate(r.deadline)}</span>
           <span class="c-meta">${badges.join('')}</span>
         </span>
         <span class="c-right">
-          <span class="c-margin">${marginText}<small>여유</small></span>
+          <span class="c-margin">${marginText}<small>마감 여유</small></span>
         </span>
       </button>
       <span class="c-sumrow">
@@ -229,7 +231,7 @@
     if (nowEl) {
       const list = nowCropsList();
       nowEl.innerHTML = list.length
-        ? list.map(x => `<button type="button" data-quick="${x.cropId}" class="${x.cropId === state.cropId ? 'on' : ''}" title="${esc(x.formName)} · 여유 ${x.marginDays}일${x.avg != null ? ` · 평년 ${won(x.avg)}${esc(x.unit)}` : ''}">${esc(x.cropName)}</button>`).join('')
+        ? list.map(x => `<button type="button" data-quick="${x.cropId}" class="${x.cropId === state.cropId ? 'on' : ''}" title="${esc(x.formName)} · 마감 여유 ${x.marginDays}일${x.avg != null ? ` · 평년 ${won(x.avg)}${esc(x.unit)}` : ''}">${esc(x.cropName)}</button>`).join('')
         : '<span class="quick-empty">지금 조건에서 바로 심을 후보가 없습니다.</span>';
     }
     const freqEl = $('#quickFreq');
@@ -726,20 +728,76 @@
     tl.addEventListener('click', addCustomToTimeline);
   }
 
+  // ---------- 밭 준비 기간 (하우스가 비는 날 + 준비 기간 = 실제 파종일) ----------
+  function prepDateInfo(emptyIso, prepDays) {
+    const empty = new Date(emptyIso + 'T00:00:00Z');
+    const actual = CC.addDays(empty, prepDays);
+    return {
+      empty, actual, prepDays,
+      emptyTx: CC.koDate(empty), actualTx: CC.koDate(actual),
+      emptyY: empty.getUTCFullYear(), actualY: actual.getUTCFullYear(),
+    };
+  }
+  function prepResultHtml(emptyIso, prepDays) {
+    const d = prepDateInfo(emptyIso, prepDays);
+    if (!prepDays) return `${esc(d.emptyTx)} 하우스 비움 → 밭 준비 없이(0일) <b>같은 날(${esc(d.actualTx)}) 바로 파종 기준</b>`;
+    return `${esc(d.emptyTx)} 하우스 비움 + 밭 준비 <b>${prepDays}일</b> → <b>${esc(d.actualTx)} 파종 기준</b>`;
+  }
+  function refreshPrepControls() {
+    $$('[data-prep-box]').forEach(box => {
+      box.querySelectorAll('button[data-prep]').forEach(b => b.classList.toggle('on', +b.dataset.prep === state.prepDays));
+      const inp = box.querySelector('.prep-input');
+      if (inp && document.activeElement !== inp) inp.value = state.prepDays;
+      const res = box.querySelector('.prep-result');
+      if (res) res.innerHTML = prepResultHtml(state.date, state.prepDays);
+    });
+    const now = $('#datePrepNow');
+    if (now) {
+      const d = prepDateInfo(state.date, state.prepDays);
+      now.innerHTML = `파종일 기준: <b>${esc(d.actualTx)}</b>${state.prepDays ? ` = ${esc(d.emptyTx)} 하우스 비움 + 밭 준비 ${state.prepDays}일` : ' (하우스가 비는 날 바로)'}`;
+    }
+  }
+  function setPrepDays(v) {
+    state.prepDays = CC.normalizePrepDays(v);
+    refreshPrepControls();
+    if (state.tab === 'date') renderDatePanel();
+    else if (state.tab === 'timeline') renderTimelinePanel();
+  }
+  function bindPrepControls() {
+    $$('[data-prep-box]').forEach(box => {
+      box.addEventListener('click', e => {
+        const b = e.target.closest('button[data-prep]'); if (!b) return;
+        setPrepDays(+b.dataset.prep);
+      });
+      const inp = box.querySelector('.prep-input');
+      if (inp) inp.addEventListener('change', () => {
+        state.prepDays = CC.normalizePrepDays(inp.value);
+        inp.value = state.prepDays; // 0~30 밖의 값은 잘라서 보여 준다
+        refreshPrepControls();
+        if (state.tab === 'date') renderDatePanel();
+        else if (state.tab === 'timeline') renderTimelinePanel();
+      });
+    });
+  }
+
   // ---------- 날짜로 찾기 ----------
   function renderDatePanel() {
     $('#dateInput').value = state.date;
     $('#allowOut').checked = state.allowOut;
-    $('#dateCondHint').textContent = `${CC.HEAT_LABEL[state.heating]} · ${CC.REGION_LABEL[state.region]} 기준 — 이 날 하우스가 비면 바로 파종(정식)할 수 있다고 보고 계산합니다.`;
+    refreshPrepControls();
+    const info = prepDateInfo(state.date, state.prepDays);
+    $('#dateCondHint').textContent = state.prepDays
+      ? `${CC.HEAT_LABEL[state.heating]} · ${CC.REGION_LABEL[state.region]} 기준 — ${info.emptyTx} 하우스가 빈 뒤 밭 준비 ${state.prepDays}일을 거쳐 ${info.actualTx}에 파종(정식)한다고 보고 계산합니다.`
+      : `${CC.HEAT_LABEL[state.heating]} · ${CC.REGION_LABEL[state.region]} 기준 — 이 날 하우스가 비면 밭 준비 없이(0일) 바로 파종(정식)할 수 있다고 보고 계산합니다.`;
     $$('#dateSort button').forEach(b => b.classList.toggle('on', b.dataset.v === state.dateSort));
-    const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut, sort: state.dateSort });
+    const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut, sort: state.dateSort, prepDays: state.prepDays });
     state.lastCands = rec;
-    const sig = [state.date, state.heating, state.region, state.allowOut ? 1 : 0, state.dateSort].join('|');
+    const sig = [state.date, state.heating, state.region, state.allowOut ? 1 : 0, state.dateSort, state.prepDays].join('|');
     if (state.dateSig !== sig) { state.dateSig = sig; state.dateShowAll = false; }
     $('#candCount').textContent = `${rec.length}개`;
     const box = $('#candList');
     if (!rec.length) {
-      box.innerHTML = '<div class="cand empty">이 날짜에 파종 시기 안이며 마감선 안에 들어오는 작물이 없습니다. 다른 날짜를 골라 보거나 ‘공식 파종기를 벗어난 작물도 보기’를 켜 보세요.</div>';
+      box.innerHTML = `<div class="cand empty">${esc(CC.koDate(info.actual))} 파종 기준(하우스 비움 ${esc(CC.koDate(info.empty))}${state.prepDays ? ` + 밭 준비 ${state.prepDays}일` : ''})에 파종 시기 안이며 마감선 안에 들어오는 작물이 없습니다. 다른 날짜·밭 준비 기간을 골라 보거나 ‘공식 파종기를 벗어난 작물도 보기’를 켜 보세요.</div>`;
       return;
     }
     const more = rec.length - CAND_PAGE;
@@ -783,6 +841,7 @@
 
   function renderTimelinePanel() {
     const tl = state.timeline;
+    refreshPrepControls();
     if (!tl.length) {
       $('#tlChart').innerHTML = '<div class="cand empty">타임라인이 비어 있습니다. ‘작물로 찾기’에서 계획을 담거나, ‘선택한 날부터 시작’을 눌러 첫 작물을 넣어 보세요.</div>';
       $('#tlList').innerHTML = ''; $('#nextList').innerHTML = ''; $('#nextFrom').textContent = ''; $('#tlYear').textContent = '';
@@ -821,6 +880,25 @@
       const y = top + i * rowH + 3;
       const col = TL_COLORS[i % TL_COLORS.length];
       const bw = Math.max(3, x1 - x0);
+      // 이전 작물 수확 종료 다음 날 ~ 이 작물 파종 전날 = 밭 준비(또는 공백) 구간
+      if (i > 0) {
+        const prevEnd = dayOf(tl[i - 1].harvestEnd);
+        const curSow = dayOf(t.sow);
+        const gapDays = curSow - prevEnd - 1;
+        if (gapDays > 0) {
+          const gx0 = xOf(prevEnd + 1); const gx1 = xOf(curSow);
+          const gw = Math.max(1, gx1 - gx0);
+          const isPrep = state.prepDays > 0 && gapDays === state.prepDays;
+          const bFill = isPrep ? 'var(--edge-line)' : 'var(--amber)';
+          const bOp = isPrep ? '0.55' : '0.12';
+          const bInk = isPrep ? 'var(--edge-ink)' : 'var(--warn-ink)';
+          bars += `<rect class="tl-prep-band" x="${gx0.toFixed(1)}" y="${y}" width="${gw.toFixed(1)}" height="16" rx="5" fill="${bFill}" opacity="${bOp}" stroke="${bInk}" stroke-width="0.8" stroke-dasharray="2 2"></rect>`;
+          if (gw >= 30) {
+            const lbl = isPrep ? (gw >= 54 ? `밭 준비 ${gapDays}일` : '밭 준비') : (gw >= 54 ? `공백 ${gapDays}일` : '공백');
+            bars += `<text x="${((gx0 + gx1) / 2).toFixed(1)}" y="${y + 11}" text-anchor="middle" font-size="7" font-weight="800" fill="${bInk}">${esc(lbl)}</text>`;
+          }
+        }
+      }
       bars += `<rect x="${x0.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="16" rx="5" fill="${col}" opacity="0.92"></rect>`;
       // 이름은 막대 안(너비 충분) 또는 막대 오른쪽에
       if (bw >= 46) bars += `<text x="${(x0 + 5).toFixed(1)}" y="${y + 11.5}" font-size="8.5" fill="#fff" font-weight="800">${esc(t.cropName)}</text>`;
@@ -838,12 +916,28 @@
     $('#tlChart').innerHTML = `<svg class="tl" viewBox="0 0 ${W} ${H}" role="img" aria-label="1년 작부 타임라인">${grid}${bars}${yl}</svg>`;
 
     // 목록
-    const rowsHtml = tl.map((t, i) => `<div class="tl-item">
+    const rowsArr = [];
+    const mdOf = d => `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+    tl.forEach((t, i) => {
+      if (i > 0) {
+        const prev = tl[i - 1];
+        const emptyD = CC.addDays(new Date(prev.harvestEnd + 'T00:00:00Z'), 1);
+        const sowD = new Date(t.sow + 'T00:00:00Z');
+        const gapDays = CC.diffDays(sowD, emptyD);
+        if (gapDays > 0) {
+          const isPrep = state.prepDays > 0 && gapDays === state.prepDays;
+          const endD = CC.addDays(sowD, -1);
+          rowsArr.push(`<div class="tl-item prep${isPrep ? '' : ' plain'}"><span class="dot" style="background:${isPrep ? 'var(--edge-ink)' : 'var(--amber)'}"></span><span class="tx"><b>${isPrep ? `밭 준비 ${gapDays}일` : `작물 없는 기간 ${gapDays}일`}</b><small>${mdOf(emptyD)} ~ ${mdOf(endD)} · ${isPrep ? '전 작물 정리 · 토양 살균 · 가스 빼기 · 지온 잡기' : `${esc(prev.cropName)} 수확 끝 다음 날부터 ${esc(t.cropName)} 파종 전날까지`}</small></span></div>`);
+        }
+      }
+      rowsArr.push(`<div class="tl-item">
         <span class="dot" style="background:${TL_COLORS[i % TL_COLORS.length]}"></span>
         <span class="tx"><b>${esc(t.cropName)} <small style="font-weight:700;color:var(--ink3)">${esc(t.formName)}</small></b>
           <small>파종 ${t.sow} → 수확 ${t.harvestStart} ~ ${t.harvestEnd} · 마감 ${t.deadline}${t.needHeat ? ' · 가온 필요' : ''}</small></span>
         <button type="button" data-rm="${i}">빼기</button>
-      </div>`).join('');
+      </div>`);
+    });
+    const rowsHtml = rowsArr.join('');
     const fallows = CC.findFallows(tl, startY);
     const fallowHtml = fallows.map(f => `<div class="tl-item fallow"><span class="dot" style="background:var(--amber)"></span><span class="tx"><b>여름 휴경·토양소독 구간</b><small>${f.start} ~ ${f.end} (${f.days}일) — 고온기 휴경·태양열 소독·기비 넣기</small></span></div>`).join('');
     $('#tlList').innerHTML = rowsHtml + fallowHtml;
@@ -851,17 +945,22 @@
       state.timeline.splice(+b.dataset.rm, 1); renderTimelinePanel();
     }));
 
-    // 이어 심기 후보
-    const next = CC.chainNext(tl, crops, market, { heating: state.heating, region: state.region });
+    // 이어 심기 후보 — 마지막 수확 종료 다음 날(하우스가 비는 날) + 밭 준비 기간 뒤가 실제 파종일
+    const next = CC.chainNext(tl, crops, market, { heating: state.heating, region: state.region, prepDays: state.prepDays });
     state.lastNext = next;
-    const sigNext = [tl.map(t => `${t.cropId}:${t.formIndex}:${t.sow}:${t.harvestEnd}`).join(','), state.heating, state.region].join('|');
+    const sigNext = [tl.map(t => `${t.cropId}:${t.formIndex}:${t.sow}:${t.harvestEnd}`).join(','), state.heating, state.region, state.prepDays].join('|');
     if (state.nextSig !== sigNext) { state.nextSig = sigNext; state.nextShowAll = false; }
     const last = tl[tl.length - 1];
-    const afterDate = CC.ymd(CC.addDays(new Date(last.harvestEnd + 'T00:00:00Z'), 1));
-    $('#nextFrom').textContent = `${last.cropName} 수확 끝 다음 날(${afterDate.slice(5,7)}/${afterDate.slice(8,10)})부터`;
+    const afterDateD = CC.addDays(new Date(last.harvestEnd + 'T00:00:00Z'), 1);
+    const sowBaseD = CC.addDays(afterDateD, state.prepDays);
+    const afterDate = CC.ymd(afterDateD);
+    const sowBase = CC.ymd(sowBaseD);
+    $('#nextFrom').textContent = state.prepDays
+      ? `${last.cropName} 수확 끝 다음 날(${mdOf(afterDateD)}) + 밭 준비 ${state.prepDays}일 → ${mdOf(sowBaseD)} 파종 기준`
+      : `${last.cropName} 수확 끝 다음 날(${mdOf(afterDateD)})부터`;
     const box = $('#nextList');
     if (!next.length) {
-      box.innerHTML = '<div class="cand empty">이 날부터 이어 심어 마감선 안에 끝낼 수 있는 후보가 없습니다. 기간이 겹치지 않게 다른 첫 작물이나 보정을 시도해 보세요.</div>';
+      box.innerHTML = `<div class="cand empty">${mdOf(sowBaseD)} 파종 기준(하우스 비움 ${mdOf(afterDateD)}${state.prepDays ? ` + 밭 준비 ${state.prepDays}일` : ''})부터 이어 심어 마감선 안에 끝낼 수 있는 후보가 없습니다. 기간이 겹치지 않게 다른 첫 작물이나 보정, 밭 준비 기간을 시도해 보세요.</div>`;
     } else {
       const moreNext = next.length - CAND_PAGE;
       const shownNext = state.nextShowAll ? next.length : Math.min(CAND_PAGE, next.length);
@@ -883,7 +982,7 @@
       const mb = $('#btnNextMore');
       if (mb) mb.addEventListener('click', () => { state.nextShowAll = !state.nextShowAll; renderTimelinePanel(); });
     }
-    $('#tlHint').textContent = `${tl.length}작기 · 빨간 점선은 각 작물의 노지 출하 마감선, 노란 배경은 6~8월 고온기입니다.`;
+    $('#tlHint').textContent = `${tl.length}작기 · 빨간 점선은 각 작물의 노지 출하 마감선, 노란 배경은 6~8월 고온기, 파란 점선 칸은 밭 준비(또는 작물 없는) 기간입니다.`;
   }
 
   // ---------- 출처 ----------
@@ -897,6 +996,7 @@
       '작형: 하우스·시설 작부달력에 맞게 순수 노지(밭) 작형은 데이터에서 제거하고 시설·하우스·터널·촉성·반촉성·억제·계절(봄·여름·가을·겨울) 재배 작형만 남겼습니다. 노지 작형만 있던 작물은 목록에서 뺐습니다.',
       '권역 보정: 중부(논산) 기준, 남부는 마감 −10일·생육 5% 단축, 북부·강원은 마감 +10일·생육 8% 연장. 가온(열풍기)은 생육 10% 단축, 무가온 겨울은 내한성 작물만 가능(생육 20% 연장).',
       `정산 가격 정보 시장 통계(${settleKeys.length}종: 주키니호박·고들빼기·고수 등): 2021~2025년 매월 5·15·25일(주말·공휴일이면 다음 평일) 표본 3일/월을 전국 32개 공영도매시장 정산 자료에서 집계한 ‘표본일 하루 반입량(톤)’과 물량가중 원/kg 단가입니다.`,
+      '밭 준비 기간: 하우스가 비는 날부터 전 작물 정리·토양 살균·가스 빼기·지온 잡기(겨울)에 쓰는 기간으로, 화면 기본 14일이고 0~30일로 조절합니다. 날짜로 찾기와 이어 심기(1년 타임라인) 모두 “하우스가 비는 날(또는 마지막 작물 수확 종료 다음 날) + 밭 준비 기간”을 실제 파종일로 보고 후보·마감 여유를 계산합니다. 첫 화면 ‘지금 심기 좋은 작물’은 오늘 바로 심는 기준(밭 준비 0일)입니다.',
     ];
     $('#srcList').innerHTML = items.map(s => `<li>${esc(s)}</li>`).join('');
   }
@@ -956,8 +1056,8 @@
   function bindTimelinePanel() {
     $('#btnTlReset').addEventListener('click', () => { state.timeline = []; renderTimelinePanel(); });
     $('#btnTlFromDate').addEventListener('click', () => {
-      const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut, sort: state.dateSort });
-      if (!rec.length) { alert('선택한 날짜에 파종할 수 있는 후보가 없습니다.'); return; }
+      const rec = CC.recommendByDate(state.date, crops, market, { heating: state.heating, region: state.region, allowOutOfWindow: state.allowOut, sort: state.dateSort, prepDays: state.prepDays });
+      if (!rec.length) { alert(`선택한 날(하우스가 비는 날 + 밭 준비 ${state.prepDays}일)에 파종할 수 있는 후보가 없습니다.`); return; }
       const r = rec[0];
       state.timeline.push({
         cropId: r.cropId, cropName: r.cropName, formIndex: r.formIndex, formName: r.formName, formType: r.formType,
@@ -996,7 +1096,7 @@
     if (!window.APP_DATA) { document.body.innerHTML = '<p style="padding:20px">데이터를 불러오지 못했습니다.</p>'; return; }
     state.cropId = 'zucchini';
     loadRecent();
-    bindCond(); bindCropSearch(); bindCustomCalc(); bindDatePanel(); bindTimelinePanel(); bindPwa();
+    bindCond(); bindCropSearch(); bindCustomCalc(); bindDatePanel(); bindTimelinePanel(); bindPrepControls(); bindPwa();
     refreshCond(); refreshTabs(); renderSources(); renderAll();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
